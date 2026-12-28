@@ -2554,6 +2554,9 @@ struct AlerteProtection: View {
 /// variables, l'aperçu du prochain nom, et un dossier propre au bloc.
 /// Enregistreur par défaut ; la Transcription passe ses propres réglages.
 struct FichierModule: View {
+    /// Nom de profil montré dans l'aperçu du nom de fichier à la place du
+    /// vrai, pour les images de la page GitHub (données d'exemple).
+    static var profilDemo: String?
     let noeud: Noeud
     let r: Reglages
     var cleModele: WritableKeyPath<Reglages, String> = \.enrModeleNom
@@ -2575,7 +2578,7 @@ struct FichierModule: View {
     }
     private var apercu: String {
         let base = ModeleNom.resoudre(valeurModele.isEmpty ? ModeleNom.defaut : valeurModele,
-                                      profil: session.profilActif, bloc: noeud.nom,
+                                      profil: Self.profilDemo ?? session.profilActif, bloc: noeud.nom,
                                       source: session.graphe.sourceDe(noeud.id)?.nom ?? "")
         return base + "." + (extensionFichier ?? r.formatEnregistrement.extensionFichier)
     }

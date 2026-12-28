@@ -243,11 +243,12 @@ enum CapturePanneau {
         capturer(PlancheModules(), nom: "modules", taille: CGSize(width: 5 * 188 + 16, height: CGFloat(rangees) * 148 + 16), dossier: dossier, suffixe: suffixe)
     }
 
-    /// Images de la page GitHub (23/12) : en anglais, au double (nettes sur
-    /// un écran Retina), clair et sombre, dans docs/images à la racine du
-    /// projet. Refaites quand le numéro de la clé change.
+    /// Images de la page GitHub (28/12) : l'app réelle avec des données
+    /// d'exemple, en anglais, en sombre, au double (nettes sur un écran
+    /// Retina), dans docs/images à la racine du projet. Refaites quand le
+    /// numéro de la clé change.
     static func enregistrerPageGitHub() {
-        let cle = "capturesGitHub2"
+        let cle = "capturesGitHub5"
         guard !UserDefaults.standard.bool(forKey: cle) else { return }
         UserDefaults.standard.set(true, forKey: cle)
         VeilleFilPrincipal.occuper("images de la page GitHub")
@@ -258,20 +259,28 @@ enum CapturePanneau {
         let choisie = Langues.shared.langue
         Langues.shared.langue = .anglais
         defer { Langues.shared.langue = choisie }
-        let noms = (clair: "light", sombre: "dark")
         // Fond plein des blocs : le verre ne se dessine pas hors écran (blocs
         // transparents et titres ternes sur le canevas, 23/12).
         let verre = Apparence.shared.verre
         Apparence.shared.verre = false
         defer { Apparence.shared.verre = verre }
+        FichierModule.profilDemo = "Podcast"
+        defer { FichierModule.profilDemo = nil }
+        // Sombre seulement : une image par vue, comme la page de Vigyl.
+        func image<V: View>(_ vue: V, _ nom: String, _ taille: CGSize? = nil) {
+            capturer(vue, nom: nom, taille: taille, dossier: dossier, suffixe: "", echelle: 2, noms: (clair: "", sombre: nom), seulementSombre: true)
+        }
 
-        // Le canevas d'un podcast, à 100 % : 1 190 points de blocs (de 34 à
-        // 1 186), 1 220 de canevas, plus les 290 de l'inspecteur.
+        // 1. La fenêtre : bibliothèque (360 points, sa largeur propre : à 236
+        //    elle était coupée et le canevas la recouvrait, 28/12), canevas
+        //    d'un podcast à 100 % (1 190 points de blocs dans 1 220),
+        //    inspecteur (290). 560 de haut : les blocs finissent vers 520.
         let demo = CanevasDemo.exemple()
         let comp = demo.graphe.noeuds.first { $0.type == .compresseur }!
-        let studio = HStack(spacing: 0) {
-            CanevasDemo(graphe: demo.graphe, etats: demo.etats, selection: comp.id, zoom: 1)
-                .frame(width: 1220)
+        image(HStack(spacing: 0) {
+            Bibliotheque().frame(width: 360).clipped()
+            Divider()
+            CanevasDemo(graphe: demo.graphe, etats: demo.etats, selection: comp.id, zoom: 1).frame(width: 1220).clipped()
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -279,15 +288,114 @@ enum CapturePanneau {
                     ReglagesModule(noeud: comp, local: .constant(comp.reglages))
                 }.padding(16)
             }.frame(width: 290)
-        }
-        capturer(studio, nom: "studio", taille: CGSize(width: 1511, height: 400), dossier: dossier, suffixe: "", echelle: 2, noms: noms)
+        }, "overview", CGSize(width: 1872, height: 560))
+
+        // 2. Tous les modules, avec des niveaux simulés.
         let rangees = (TypeModule.allCases.count + 4) / 5
-        capturer(PlancheModules(), nom: "modules", taille: CGSize(width: 5 * 188 + 16, height: CGFloat(rangees) * 148 + 16),
-                 dossier: dossier, suffixe: "", echelle: 2, noms: noms)
-        capturer(Bibliotheque().frame(height: 640), nom: "library", taille: nil, dossier: dossier, suffixe: "", echelle: 2, noms: noms)
-        capturer(PiloteReglages().frame(width: 480), nom: "virtual-devices", taille: nil, dossier: dossier, suffixe: "", echelle: 2, noms: noms)
-        capturer(EffetsApp(bundle: "com.apple.Music", nom: "Music", apercu: ReglageApp(egaliseur: ReglageApp.preregles[4].bandes, boost: true)),
-                 nom: "app-effects", taille: nil, dossier: dossier, suffixe: "", echelle: 2, noms: noms)
+        image(PlancheModules(), "modules", CGSize(width: 5 * 188 + 16, height: CGFloat(rangees) * 148 + 16))
+
+        // 3. Trouver un module : la recherche de la bibliothèque, et celle
+        //    qui s'ouvre quand on lâche un câble dans le vide.
+        image(Bibliotheque(recherche: "voice", onglet: .audio).frame(height: 560), "library-search")
+        image(FenetreInsertion(titre: L("AFTER AUDIO INPUT", "APRÈS ENTRÉE AUDIO"), candidats: { t in
+            Insertion.candidats(texte: t, apres: .entree, avant: nil, suites: ["entree>voixNette": 3, "entree>compresseur": 1],
+                                recents: [.egaliseur, .vumetre], plugins: [])
+        }, choisir: { _ in }, annuler: {}).padding(30), "canvas-search")
+
+        // 4. Blocs agrandis et transcription en direct, texte d'exemple.
+        var e = EtatVisuel()
+        e.texte = "Welcome back to the show. Today we talk about the new update, how to route the sound of each app, and we answer your questions from the chat."
+        e.vuG = -3; e.vuD = -1
+        func bloc(_ t: TypeModule) -> Noeud { var n = Noeud(type: t, x: 0, y: 0); n.reglages.echelleBloc = 2; return n }
+        image(HStack(alignment: .top, spacing: 16) {
+            ForEach([bloc(.egaliseurParam), bloc(.vu)]) { n in
+                BlocVue(noeud: n, selectionne: false, etat: e, enMarche: true, actif: true)
+                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .frame(width: Mesures.taille(n).width, height: Mesures.taille(n).height)
+            }
+        }.padding(16), "big-blocks")
+        var tr = Noeud(type: .transcription, x: 0, y: 0)
+        tr.reglages.largeurBloc = 460; tr.reglages.hauteurBloc = 300
+        Transcriptions.shared.modifierDocument(tr.id, String(repeating: e.texte + " ", count: 3))
+        image(BlocVue(noeud: tr, selectionne: true, etat: e, enMarche: true, actif: true)
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: Mesures.taille(tr).width, height: Mesures.taille(tr).height).padding(16), "transcription")
+
+        // 5. Sorties : haut-parleurs, décalage, protection.
+        image(VStack(spacing: 18) {
+            HautParleursVue(source: .stereo, actifs: [true, true], gains: [1, 0.6], canaux: 2) { _ in }
+            HautParleursVue(source: .droite, actifs: [true, false], gains: [0.8, 1], canaux: 2) { _ in }
+        }.padding(14).frame(width: 290), "speakers")
+        image(VStack(alignment: .leading, spacing: 18) {
+            ForEach([0.0, 130, -130], id: \.self) { ms in
+                DecalageVue(noeud: { var s = Noeud(type: .sortie, x: 0, y: 0); s.reglages.retardMs = ms; return s }())
+            }
+        }.padding(16).frame(width: 300), "output-delay")
+        var sortie = Noeud(type: .sortie, x: 0, y: 0); sortie.reglages.titre = "Living room"
+        image(HStack(alignment: .top, spacing: 16) {
+            BlocVue(noeud: sortie, selectionne: true, etat: EtatVisuel(), enMarche: false, actif: true, anomalie: Session.Anomalie(boucle: true, detail: ""))
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: Mesures.taille(sortie).width, height: Mesures.taille(sortie).height)
+            AlerteProtection(anomalie: Session.Anomalie(boucle: true, detail: "This output plays into “Eko”, the device that “Audio input” reads: its sound would come back and rise until it clips. Pick another device for one of the two.")).frame(width: 280)
+        }.padding(16), "speaker-protection")
+
+        // 6. Surround : 7.1 et 7.1.4.
+        var film = Noeud(type: .surround, x: 0, y: 0); film.reglages.canauxChoisis = 0b1100_0100
+        image(HStack(alignment: .top, spacing: 16) {
+            BlocVue(noeud: film, selectionne: true, etat: EtatVisuel(), enMarche: false, actif: false)
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: Mesures.taille(film).width, height: Mesures.taille(film).height)
+            ReglagesCanauxFilm(noeud: film, apercu: .d71).frame(width: 290)
+        }.padding(16), "surround")
+        var atmos = Noeud(type: .surround, x: 0, y: 0); atmos.reglages.canauxChoisis = 0b11 | DispositionFilm.d714.masque & ~DispositionFilm.d71.masque
+        image(ReglagesCanauxFilm(noeud: atmos, apercu: .d714).frame(width: 290).padding(16), "surround-714")
+
+        // 7. Enregistrer : réglages, nom du fichier, réduction de bruit, mixeur.
+        var enr = Noeud(type: .enregistreur, x: 0, y: 0)
+        enr.reglages.enrNouveauMinutes = 30; enr.reglages.enrSilence = .enlever
+        image(ScrollView { VStack(alignment: .leading, spacing: 12) { ReglagesModule(noeud: enr) } }.frame(width: 290, height: 640).padding(16),
+              "recorder-settings")
+        var voix = Noeud(type: .enregistreur, x: 0, y: 0)
+        voix.reglages.titre = "Voice"; voix.reglages.formatEnregistrement = .mp3
+        voix.reglages.enrModeleNom = "{profile} · {block} {date}"
+        image(FichierModule(noeud: voix, r: voix.reglages).padding(16).frame(width: 300), "file-naming")
+        let bruitAuto = Noeud(type: .denoise, x: 0, y: 0)
+        var bruitAppris = Noeud(type: .denoise, x: 0, y: 0)
+        bruitAppris.reglages.denoiseProfil = [Float](repeating: 1e-6, count: Denoise.cases)
+        image(VStack(spacing: 12) {
+            BruitAppris(noeud: bruitAuto, r: bruitAuto.reglages, editeur: false) { _, _ in }
+            BruitAppris(noeud: bruitAppris, r: bruitAppris.reglages, editeur: true) { _, _ in }
+        }.padding(16).frame(width: 300), "denoise")
+        var mix = Noeud(type: .mixeur, x: 0, y: 0)
+        mix.reglages.solosMixeur[1] = true; mix.reglages.fondusMixeur[2] = true; mix.reglages.balancesMixeur[0] = -0.4
+        image(ScrollView { VStack(alignment: .leading, spacing: 12) { ReglagesModule(noeud: mix) } }.frame(width: 290, height: 700).padding(16),
+              "mixer")
+
+        // 8. Effets par app, cartes virtuelles, profils.
+        image(EffetsApp(bundle: "com.apple.Music", nom: "Music", apercu: ReglageApp(egaliseur: ReglageApp.preregles[4].bandes, boost: true)), "app-effects")
+        image(PiloteReglages().frame(width: 480), "virtual-devices")
+        image(ListeProfils(fermer: {}, nouveau: {}, renommer: {}, supprimer: {}, apercu: [
+            .init(nom: "Movie", etat: .fenetre, fenetre: true, modules: 6, niveau: 0.5),
+            .init(nom: "Podcast", etat: .arrierePlan, fenetre: false, modules: 4, niveau: 0.12),
+            .init(nom: "Meeting", etat: .arrete, fenetre: false, modules: 5, niveau: 0),
+            .init(nom: "Music", etat: .arrete, fenetre: false, modules: 3, niveau: 0)
+        ]), "profiles")
+
+        // 9. Programmation et scripts : deux minuteurs, une règle.
+        var soirs = Creneau(); soirs.heure = 20; soirs.minute = 30
+        var samedi = Creneau(); samedi.jours = [7]; samedi.heure = 10; samedi.dureeMinutes = 60
+        var regle = RegleScript(); regle.evenement = .enregistrement; regle.action = .integree; regle.cible = ActionIntegree.mp3.rawValue
+        image(VStack(alignment: .leading, spacing: 12) {
+            ForEach([soirs, samedi]) { c in
+                LigneCreneau(creneau: .constant(c), supprimer: {})
+                    .padding(12).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            LigneRegle(regle: .constant(regle), raccourcis: [], supprimer: {})
+                .padding(12).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }.padding(16).frame(width: 420), "automation")
+
+        // 10. Éditeur : le son d'essai, normalisé, une sélection, puis les
+        //     trois autres onglets du panneau.
         let racine = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let m = Montage()
         if (try? m.ouvrirToutDeSuite(racine.appending(path: "Fixtures/sinus-1k-3s.mp3"))) != nil, let p = m.piste {
@@ -295,8 +403,33 @@ enum CapturePanneau {
             m.selection = 0..<(p.images / 4)
             m.fondu(entree: true)
             m.selection = (p.images / 2)..<(p.images * 3 / 4)
-            capturer(MontageView(montage: m), nom: "editor", taille: CGSize(width: 1000, height: 700), dossier: dossier, suffixe: "", echelle: 2, noms: noms)
+            let avant = UserDefaults.standard.string(forKey: "ongletEditeur")
+            UserDefaults.standard.set(OngletEditeur.effets.rawValue, forKey: "ongletEditeur")
+            image(MontageView(montage: m), "editor", CGSize(width: 1000, height: 700))
+            m.ajouterMarqueur(); m.marqueurs[0].nom = "Intro"
+            // L'analyse se mesure en tâche de fond : 1,5 s laissées à la boucle
+            // principale (3 s de son se mesurent en 20 ms environ).
+            UserDefaults.standard.set(OngletEditeur.analyse.rawValue, forKey: "ongletEditeur")
+            RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+            image(MontageView(montage: m), "editor-analysis", CGSize(width: 1000, height: 700))
+            UserDefaults.standard.set(OngletEditeur.marqueurs.rawValue, forKey: "ongletEditeur")
+            image(MontageView(montage: m), "editor-markers", CGSize(width: 1000, height: 700))
+            UserDefaults.standard.set(avant, forKey: "ongletEditeur")
+            m.marqueurs = []
         }
+
+        // 11. Réglages et Demandes.
+        image(General().frame(width: 480), "settings-general")
+        image(RaccourcisReglages().frame(width: 480), "settings-shortcuts")
+        image(AvanceReglages().frame(width: 480), "settings-control")
+        image(PluginsReglages().frame(width: 480, height: 600), "settings-plugins")
+        image(Form { StreamDeckReglages(pilotageActif: true) }.formStyle(.grouped).frame(width: 480), "stream-deck")
+        MagasinDemandes.shared.exemple(true)
+        let developpeur = MagasinDemandes.shared.estDeveloppeur
+        MagasinDemandes.shared.estDeveloppeur = false
+        image(DemandesView(ouverte: "e1"), "requests", CGSize(width: 1100, height: 640))
+        MagasinDemandes.shared.estDeveloppeur = developpeur
+        MagasinDemandes.shared.exemple(false)
     }
 
     /// Une vue dessinée hors écran, à l'échelle donnée (1 ou 2).
@@ -317,8 +450,9 @@ enum CapturePanneau {
     }
 
     private static func capturer<V: View>(_ vue: V, nom base: String, taille impose: CGSize?, dossier: URL, suffixe: String, attente: TimeInterval = 0,
-                                          echelle: CGFloat = 1, noms: (clair: String, sombre: String) = ("clair", "sombre")) {
-        for (nom, apparence) in [(noms.clair, NSAppearance.Name.aqua), (noms.sombre, .darkAqua)] { autoreleasepool {
+                                          echelle: CGFloat = 1, noms: (clair: String, sombre: String) = ("clair", "sombre"), seulementSombre: Bool = false) {
+        let apparences: [(String, NSAppearance.Name)] = seulementSombre ? [(noms.sombre, .darkAqua)] : [(noms.clair, .aqua), (noms.sombre, .darkAqua)]
+        for (nom, apparence) in apparences { autoreleasepool {
             // Fond explicite : cacheDisplay n'inclut pas le fond de la fenêtre,
             // la version sombre sortait vide (texte blanc sur transparent).
             let hote = NSHostingView(rootView: vue.background(Color(nsColor: .windowBackgroundColor)))
@@ -353,7 +487,7 @@ enum CapturePanneau {
                 rep = r
             }
             hote.cacheDisplay(in: hote.bounds, to: rep)
-            let url = dossier.appending(path: "\(base)-\(nom)\(suffixe).png")
+            let url = dossier.appending(path: seulementSombre ? "\(base).png" : "\(base)-\(nom)\(suffixe).png")
             if let png = rep.representation(using: .png, properties: [:]) {
                 try? png.write(to: url)
                 Journal.shared.log("Capture : \(url.lastPathComponent) \(rep.pixelsWide)×\(rep.pixelsHigh) pixels")

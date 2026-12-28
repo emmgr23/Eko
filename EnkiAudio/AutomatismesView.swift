@@ -79,7 +79,7 @@ struct VueProgrammation: View {
     }
 }
 
-private struct LigneCreneau: View {
+struct LigneCreneau: View {
     @Binding var creneau: Creneau
     let supprimer: () -> Void
 
@@ -188,7 +188,7 @@ struct VueScripts: View {
     }
 }
 
-private struct LigneRegle: View {
+struct LigneRegle: View {
     @Binding var regle: RegleScript
     let raccourcis: [String]
     let supprimer: () -> Void

@@ -35,7 +35,10 @@ On coche une ligne seulement quand un test ou une mesure le prouve.
 - [ ] scripts/publier_version.sh (archive Release, pilote dans l'app, signature Developer ID, notarisation, agrafage, zip) : écrit, jamais lancé. Une version distribuée n'embarquait pas le pilote jusqu'ici (seule la version de développement le trouvait dans Application Support).
 - [x] 28/12 : nom public « emmgr » partout (README, CONTRIBUTING, auteur du plugin Stream Deck, fabricant affiché par le pilote audio). Dépôt public emmgr23/Eko créé, vide, dans Brave.
 - [ ] 28/12 : banc « anti-larsen pendant la voix » de nouveau en ÉCHEC (-24,0 dBFS pour -28 au plus) ; 183 sur 184. Toujours la même valeur quand il échoue : le filtre se pose au bloc de 512 images à 0,766 s.
-- [ ] Publication : nouveau dépôt public emmgr23/Eko, un seul commit de l'état actuel ; le dépôt privé emmgr23/EnkiAudio et son historique (version vidéo) restent privés.
+- [x] 28/12 : publié sur https://github.com/emmgr23/Eko (un commit, auteur emmgr, 1 254 fichiers, licence reconnue GPL-3.0 par GitHub), 20 sujets, image d'aperçu posée. Page vérifiée dans Brave : badges et images affichés.
+- [ ] Image « virtual-devices » de la page : prise pendant que le pilote attendait sa mise à jour, elle montre « Update available ». À refaire une fois le nouveau pilote installé.
+- [x] 28/12 : nouvelle page GitHub, construite comme celle de Vigyl : icône, tableau « Everything Eko does » (21 fonctions, chacune vers sa section), image d'ensemble, « How it is different », puis chaque fonction en détail avec ses images ; Install, Privacy, Limits, Similar apps, Build it yourself, autres apps, licence. Version française README.fr.md. 23 images de l'app réelle avec données d'exemple, en anglais, sombre, au double, faites par CapturePanneau.enregistrerPageGitHub (clé capturesGitHub5). Chaque affirmation vérifiée dans le code ; retirées faute de preuve : annuler sur le canevas, raccourci clavier d'enregistrement, VST3 par glisser-déposer, Loudness qui corrige en direct.
+- [ ] Image virtual-devices : toujours « Update available » tant que le nouveau pilote n'est pas installé., un seul commit de l'état actuel ; le dépôt privé emmgr23/EnkiAudio et son historique (version vidéo) restent privés.
 
 ## Enki audio seul (24/11, demande d'Emm : « une application qui est dédiée à l'audio pour l'instant »)
 
