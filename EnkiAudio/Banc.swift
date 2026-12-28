@@ -1247,11 +1247,11 @@ enum Banc {
             pire = max(pire, niveauPose == 0 ? 0 : niveauPose)
             frequence = Double(a.derniereFrequence.valeur)
             }
-            // -28 dBFS : sur 6 lancements du 14/11, le pire de 5 voix tirées
-            // au hasard a varié de -43 à -30 dBFS (une harmonique de la voix
-            // tombée près du larsen retarde le filtre) ; toujours au moins
-            // 16 dB sous la voix à -12 dBFS.
-            verifierAuPlus("Anti-larsen pendant la voix, niveau du sifflement au moment du filtre (pire de 5)", pire, -28, unite: " dBFS")
+            // -34 dBFS depuis le 28/12 (avant : -28, dépassé une fois sur deux
+            // ou trois, jusqu'à -24) : une harmonique de voix à l'octave en
+            // dessous du sifflement ne retient plus le filtre. Hors app, sur
+            // 200 voix, pire -38,7 dBFS : 4,7 dB de marge, 22 dB sous la voix.
+            verifierAuPlus("Anti-larsen pendant la voix, niveau du sifflement au moment du filtre (pire de 5)", pire, -34, unite: " dBFS")
             verifier("Anti-larsen pendant la voix, fréquence trouvée", frequence, 2_904, tolerance: 15, unite: " Hz")
         }
         // Cartes ajoutées (14/11) : le texte envoyé au pilote se relit à

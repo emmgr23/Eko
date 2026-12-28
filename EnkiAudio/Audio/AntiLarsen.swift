@@ -200,10 +200,21 @@ nonisolated final class AntiLarsen: @unchecked Sendable {
             let fond = nb > 0 ? bas / nb : moyenne
             return m >= pic / Self.ecartHarmoniques && m >= 10 * fond
         }
-        return !harmonique(2 * k) && !harmonique(3 * k) && !harmonique(k / 2)
+        // L'octave en dessous ne compte que si elle pèse au moins autant que
+        // le pic moins 6 dB : la fondamentale d'une vraie note est plus forte
+        // que son harmonique 2 (+6 dB pour une série en 1/k). Une harmonique
+        // de voix tombée par hasard sous un sifflement en est bien plus
+        // faible ; comptée quand même, elle retardait le filtre jusqu'à
+        // -24 dBFS (banc du 28/12 hors app, 200 voix : 5 au-delà de -28 dBFS ;
+        // avec ce seuil, pire -38,7 dBFS et 0 faux filtre sur 60 voix de 5 s).
+        let c = k / 2
+        let sousOctave = c - 1 >= 0 && harmonique(c) && max(p[c - 1], p[c], p[c + 1]) >= pic / Self.ecartSousOctave
+        return !harmonique(2 * k) && !harmonique(3 * k) && !sousOctave
     }
     /// 25 dB en puissance (10^2,5).
     static let ecartHarmoniques: Float = 316
+    /// 6 dB en puissance (10^0,6).
+    static let ecartSousOctave: Float = 3.98
 
     private func poser(_ f: Double) {
         // Déjà un filtre à 3 % près : on le creuse de 6 dB de plus.
