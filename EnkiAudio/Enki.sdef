@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<!--
+  Dictionnaire de script d'Eko (28/10) : AppleScript, JavaScript
+  (JXA), osascript dans le Terminal et l'action « Exécuter un AppleScript »
+  de Raccourcis. Les commandes sont en anglais, la langue d'AppleScript.
+-->
+<dictionary title="Eko Terminology" xmlns:xi="http://www.w3.org/2003/XInclude">
+    <xi:include href="file:///System/Library/ScriptingDefinitions/CocoaStandard.sdef" xpointer="xpointer(/dictionary/suite)"/>
+    <suite name="Eko Suite" code="EnkA" description="Control Eko: profiles, blocks, levels and recordings.">
+        <command name="start" code="EnkAstrt" description="Starts a profile: the one shown in the window, or another one in the background.">
+            <cocoa class="EnkiCommandeDemarrer"/>
+            <direct-parameter type="text" optional="yes" description="Profile name. Omitted: the profile shown in the window."/>
+            <result type="text" description="Eko's state after the command."/>
+        </command>
+        <command name="stop" code="EnkAstop" description="Stops a profile: the one shown in the window, or one running in the background.">
+            <cocoa class="EnkiCommandeArreter"/>
+            <direct-parameter type="text" optional="yes" description="Profile name. Omitted: the profile shown in the window."/>
+            <result type="text" description="Eko's state after the command."/>
+        </command>
+        <command name="open profile" code="EnkAopen" description="Shows a profile in the window (it keeps running if the previous one was running).">
+            <cocoa class="EnkiCommandeOuvrir"/>
+            <direct-parameter type="text" description="Profile name."/>
+            <result type="text"/>
+        </command>
+        <command name="profiles" code="EnkAprof" description="The names of all profiles.">
+            <cocoa class="EnkiCommandeProfils"/>
+            <result description="Profile names."><type type="text" list="yes"/></result>
+        </command>
+        <command name="running profiles" code="EnkArunp" description="The names of the profiles that are running, the window's one first.">
+            <cocoa class="EnkiCommandeEnMarche"/>
+            <result description="Profile names."><type type="text" list="yes"/></result>
+        </command>
+        <command name="state" code="EnkAetat" description="A one-line summary: running or stopped, profile, background profiles.">
+            <cocoa class="EnkiCommandeEtat"/>
+            <result type="text"/>
+        </command>
+        <command name="blocks" code="EnkAblks" description="The titles of the blocks of the profile shown in the window.">
+            <cocoa class="EnkiCommandeBlocs"/>
+            <result description="Block titles."><type type="text" list="yes"/></result>
+        </command>
+        <command name="level" code="EnkAleve" description="Peak level of a block (or of what leaves the profile), left and right, in dBFS. -120 means silence.">
+            <cocoa class="EnkiCommandeNiveau"/>
+            <direct-parameter type="text" optional="yes" description="Block title. Omitted: what leaves the profile shown in the window."/>
+            <result description="{left, right} in dBFS."><type type="real" list="yes"/></result>
+        </command>
+        <command name="block settings" code="EnkAbset" description="All the settings of a block, as JSON text: the names to use with “change setting”.">
+            <cocoa class="EnkiCommandeReglages"/>
+            <direct-parameter type="text" description="Block title."/>
+            <result type="text"/>
+        </command>
+        <command name="change setting" code="EnkAchst" description="Changes one setting of a block, live if the profile is running.">
+            <cocoa class="EnkiCommandeChanger"/>
+            <direct-parameter type="text" description="Block title."/>
+            <parameter name="named" code="Enom" type="text" description="Setting name, as given by “block settings” (for example gainDB or muet).">
+                <cocoa key="nom"/>
+            </parameter>
+            <parameter name="to" code="Eval" type="any" description="New value: a number, true or false, or text.">
+                <cocoa key="valeur"/>
+            </parameter>
+            <result type="text" description="The setting's new value."/>
+        </command>
+        <command name="new recording file" code="EnkAnfil" description="Closes the current file of every recorder and starts a new one.">
+            <cocoa class="EnkiCommandeNouveauFichier"/>
+            <result type="integer" description="Number of recorders concerned."/>
+        </command>
+        <command name="pause recording" code="EnkApaus" description="Pauses or resumes every recorder: the sound keeps going, the file waits.">
+            <cocoa class="EnkiCommandePause"/>
+            <parameter name="paused" code="Epau" type="boolean" optional="yes" description="true to pause, false to resume. Omitted: switches.">
+                <cocoa key="pause"/>
+            </parameter>
+            <result type="integer" description="Number of recorders concerned."/>
+        </command>
+    </suite>
+</dictionary>

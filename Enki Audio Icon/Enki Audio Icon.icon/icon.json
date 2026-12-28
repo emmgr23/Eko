@@ -1,0 +1,85 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "solid" : "display-p3:0.95801,0.94580,0.91309,1.00000"
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "solid" : "display-p3:0.08881,0.16235,0.19238,1.00000"
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.11920,0.23572,0.27002,1.00000",
+                  "display-p3:0.25478,0.50545,0.58201,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5210211111046458,
+                    "y" : 0
+                  },
+                  "stop" : {
+                    "x" : 0.5664470880384994,
+                    "y" : 1.5818924095282016
+                  }
+                }
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.73401,0.64012,0.40351,1.00000",
+                  "display-p3:1.00000,0.97628,0.76464,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5265561336659622,
+                    "y" : 0.04269673860996496
+                  },
+                  "stop" : {
+                    "x" : 0.55756756673759,
+                    "y" : 1
+                  }
+                }
+              }
+            }
+          ],
+          "image-name" : "enki.svg",
+          "name" : "enki",
+          "position" : {
+            "scale" : 1,
+            "translation-in-points" : [
+              -0.14916249999998854,
+              0.09902899999997317
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.6
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.2
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

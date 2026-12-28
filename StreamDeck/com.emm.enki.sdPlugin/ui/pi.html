@@ -1,0 +1,157 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Enki</title>
+<style>
+	/* Les couleurs et la taille de texte de l'inspecteur de Stream Deck, pour s'y fondre. */
+	:root { --fond: #2d2d2d; --champ: #3d3d3d; --bord: #4a4a4a; --texte: #d8d8d8; --discret: #969696; --accent: #0a84ff; --rouge: #ff453a; --vert: #30d158; }
+	* { box-sizing: border-box; }
+	html, body { margin: 0; background: var(--fond); color: var(--texte); font: 9pt -apple-system, "Segoe UI", sans-serif; }
+	body { padding: 8px 12px 12px 0; }
+	.ligne { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; margin: 0 0 8px; }
+	.ligne > label { color: var(--discret); text-align: right; }
+	select, input, textarea { width: 100%; height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px;
+		background: var(--champ); color: var(--texte); font: inherit; outline: none; }
+	textarea { height: 64px; padding: 6px 8px; font-family: ui-monospace, Menlo, monospace; resize: vertical; }
+	select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+	.erreur { border-color: var(--rouge) !important; }
+	.cache { display: none !important; }
+	.note { grid-column: 2; color: var(--discret); line-height: 1.45; margin-top: -2px; }
+	.paires { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+	.etat { display: flex; align-items: center; gap: 6px; padding-left: 104px; color: var(--discret); margin-top: 4px; }
+	.etat i { width: 7px; height: 7px; border-radius: 50%; background: var(--rouge); }
+	.etat.en-ligne i { background: var(--vert); }
+</style>
+</head>
+<body>
+	<section data-pour="toggle profile" class="cache">
+		<div class="ligne"><label data-t="profile"></label><select id="profile" data-source="profiles"></select></div>
+	</section>
+
+	<section data-pour="setting dial" class="cache">
+		<div class="ligne"><label data-t="block"></label><select id="block" data-source="blocks"></select></div>
+		<div class="ligne"><label data-t="key"></label><select id="key" data-source="keys"></select></div>
+	</section>
+
+	<section data-pour="setting" class="cache">
+		<div class="ligne"><label data-t="mode"></label>
+			<select id="mode"><option value="toggle" data-t="toggle"></option><option value="set" data-t="set"></option></select></div>
+		<div class="ligne" id="ligneValeur"><label data-t="value"></label><input id="value" placeholder="-6" /></div>
+	</section>
+
+	<section data-pour="dial" class="cache">
+		<div class="ligne"><label data-t="range"></label>
+			<div class="paires"><input id="step" placeholder="1" title="Step" /><input id="min" placeholder="-60" title="Min" /><input id="max" placeholder="12" title="Max" /></div></div>
+		<div class="ligne"><span></span><div class="note" data-t="rangeNote"></div></div>
+		<div class="ligne"><label data-t="push"></label><select id="pushKey" data-source="keys"></select></div>
+	</section>
+
+	<section data-pour="command" class="cache">
+		<div class="ligne"><label data-t="command"></label><select id="command" data-source="commands"></select></div>
+		<div class="ligne"><label data-t="params"></label><textarea id="params" spellcheck="false" placeholder='{"profile": "Film"}'></textarea></div>
+		<div class="ligne"><span></span><div class="note" data-t="paramsNote"></div></div>
+	</section>
+
+	<section data-pour="scene" class="cache">
+		<div class="ligne"><label data-t="switcher"></label><select id="switcher" data-source="switchers"></select></div>
+		<div class="ligne"><label data-t="scene"></label><select id="scene" data-source="scenes"></select></div>
+		<div class="ligne"><span></span><div class="note" data-t="sceneNote"></div></div>
+	</section>
+
+	<div class="etat" id="etat"><i></i><span></span></div>
+
+<script>
+const TEXTES = {
+	en: { profile: "Profile", windowProfile: "Window profile", block: "Block", key: "Setting", mode: "Press", toggle: "Toggle on / off", set: "Set a value",
+		value: "Value", range: "Step, min, max", rangeNote: "Defaults: 1, -60, 12 (gain in dB).", push: "Press", none: "Nothing",
+		command: "Command", params: "Parameters", paramsNote: "JSON object, e.g. {\"profile\": \"Film\"}. Leave empty for none.",
+		online: "Connected to Enki", offline: "Enki is not open", choose: "Choose…",
+		switcher: "Switcher", scene: "Scene", sceneNote: "The key shows the scene live, framed in red while on air." },
+	fr: { profile: "Profil", windowProfile: "Profil de la fenêtre", block: "Bloc", key: "Réglage", mode: "Appui", toggle: "Basculer marche / arrêt", set: "Poser une valeur",
+		value: "Valeur", range: "Pas, min, max", rangeNote: "Par défaut : 1, -60, 12 (gain en dB).", push: "Appui", none: "Rien",
+		command: "Commande", params: "Paramètres", paramsNote: "Objet JSON, par exemple {\"profile\": \"Film\"}. Vide : aucun.",
+		online: "Connecté à Enki", offline: "Enki n'est pas ouvert", choose: "Choisir…",
+		switcher: "Sélecteur", scene: "Scène", sceneNote: "La touche montre la scène en direct, encadrée de rouge à l'antenne." },
+};
+let t = TEXTES.en, ws, contexte, actionUUID, reglages = {};
+const $ = (id) => document.getElementById(id);
+const champs = ["profile", "block", "key", "mode", "value", "step", "min", "max", "pushKey", "command", "params", "switcher", "scene"];
+const genre = () => actionUUID.split(".").pop();
+
+function envoyer(event, payload) { ws?.send(JSON.stringify({ event, context: contexte, action: actionUUID, payload })); }
+function demanderListe(source) { envoyer("sendToPlugin", { event: "datasource", source, block: (genre() === "scene" ? reglages.switcher : reglages.block) || (genre() === "dial" ? "Volume" : "") }); }
+
+function enregistrer() {
+	for (const c of champs) if ($(c)) reglages[c] = $(c).value;
+	envoyer("setSettings", reglages);
+}
+
+function afficher() {
+	for (const s of document.querySelectorAll("section")) s.classList.toggle("cache", !s.dataset.pour.split(" ").includes(genre()));
+	for (const e of document.querySelectorAll("[data-t]")) e.textContent = t[e.dataset.t] ?? "";
+	for (const c of champs) if ($(c) && $(c).tagName !== "SELECT") $(c).value = reglages[c] ?? "";
+	$("mode").value = reglages.mode || "toggle";
+	$("ligneValeur").classList.toggle("cache", $("mode").value !== "set");
+	for (const s of document.querySelectorAll("section:not(.cache) select[data-source]")) remplir(s, [], true);
+	for (const src of new Set([...document.querySelectorAll("section:not(.cache) select[data-source]")].map((s) => s.dataset.source))) demanderListe(src);
+}
+
+/** Remplit un menu ; la valeur enregistrée reste choisie même absente de la liste (Enki fermé, autre profil). */
+function remplir(select, items, attente = false) {
+	// La molette a des valeurs par défaut (Volume, gainDB, muet) : on les montre.
+	const defautMolette = { block: "Volume", key: "gainDB", pushKey: "muet" };
+	const garde = reglages[select.id] || (genre() === "dial" ? defautMolette[select.id] ?? "" : "");
+	const options = [];
+	if (select.id === "profile" && genre() === "toggle") options.push({ value: "", label: t.windowProfile });
+	else if (select.id === "pushKey") options.push({ value: "", label: t.none });
+	else options.push({ value: "", label: t.choose });
+	let liste = items;
+	if (select.id === "pushKey") liste = items.filter((i) => / \(on\/off\)$/.test(i.label));
+	options.push(...liste);
+	if (garde && !options.some((o) => o.value === garde)) options.push({ value: garde, label: garde });
+	select.innerHTML = "";
+	for (const o of options) { const e = document.createElement("option"); e.value = o.value; e.textContent = o.label; select.appendChild(e); }
+	select.value = garde;
+	if (attente && !items.length) select.dataset.attente = "1"; else delete select.dataset.attente;
+}
+
+function recevoir(m) {
+	if (m.event === "didReceiveSettings") { reglages = m.payload.settings ?? {}; afficher(); }
+	if (m.event === "sendToPropertyInspector" && m.payload?.event === "datasource") {
+		const p = m.payload;
+		$("etat").classList.toggle("en-ligne", !!p.online);
+		$("etat").querySelector("span").textContent = p.online ? t.online : t.offline;
+		for (const s of document.querySelectorAll(`select[data-source="${p.source}"]`)) remplir(s, p.items ?? []);
+	}
+}
+
+for (const c of champs) {
+	const e = $(c);
+	e?.addEventListener(e.tagName === "SELECT" ? "change" : "input", () => {
+		if (c === "params") {
+			const v = e.value.trim();
+			let bon = true;
+			try { if (v) { const o = JSON.parse(v); bon = o && typeof o === "object" && !Array.isArray(o); } } catch { bon = false; }
+			e.classList.toggle("erreur", !bon);
+			if (!bon) return;
+		}
+		enregistrer();
+		if (c === "block") { reglages.key = ""; reglages.pushKey = genre() === "dial" ? reglages.pushKey : ""; demanderListe("keys"); }
+		if (c === "switcher") { reglages.scene = ""; envoyer("setSettings", reglages); demanderListe("scenes"); }
+		if (c === "mode") $("ligneValeur").classList.toggle("cache", e.value !== "set");
+	});
+}
+
+// Appelée par Stream Deck une fois la page chargée.
+window.connectElgatoStreamDeckSocket = (port, uuid, evenement, info, infoAction) => {
+	const i = JSON.parse(info), a = JSON.parse(infoAction);
+	t = String(i.application?.language ?? "en").startsWith("fr") ? TEXTES.fr : TEXTES.en;
+	contexte = uuid; actionUUID = a.action; reglages = a.payload?.settings ?? {};
+	ws = new WebSocket(`ws://127.0.0.1:${port}`);
+	ws.onopen = () => { ws.send(JSON.stringify({ event: evenement, uuid })); afficher(); };
+	ws.onmessage = (e) => { try { recevoir(JSON.parse(e.data)); } catch {} };
+};
+</script>
+</body>
+</html>

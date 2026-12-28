@@ -1,0 +1,13 @@
+LAME 3.100 dans Enki Audio
+==========================
+
+Enki Audio écrit ses fichiers MP3 avec LAME 3.100 (https://lame.sourceforge.io),
+sous licence GNU LGPL version 2 (texte complet dans COPYING-LAME.txt).
+
+Sources : lame-3.100.tar.gz officiel, SHA-256
+ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e,
+dossier libmp3lame/ sans modification. Seuls ajouts : config.h (à la place
+de celui de ./configure), EnkiMP3.c et LAME.h (l'interface vers Enki).
+
+LAME est compilé à part, dans LAME.framework (Contents/Frameworks de l'app),
+que l'utilisateur peut remplacer par sa propre version, comme le permet la LGPL.

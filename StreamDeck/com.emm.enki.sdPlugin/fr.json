@@ -1,0 +1,45 @@
+{
+  "Name": "Enki",
+  "Category": "Enki",
+  "Description": "Pilote Enki depuis ta Stream Deck : profils, niveaux en direct, réglages des blocs, enregistrement, molettes, scènes.",
+  "com.emm.enki.toggle": {
+    "Name": "Démarrer / Arrêter",
+    "Tooltip": "Démarre ou arrête le profil de la fenêtre, ou un profil choisi. Rouge pendant qu'il tourne."
+  },
+  "com.emm.enki.profile": {
+    "Name": "Ouvrir un profil",
+    "Tooltip": "Ouvre un profil dans la fenêtre d'Enki. Allumée tant qu'il y est."
+  },
+  "com.emm.enki.meter": {
+    "Name": "Vumètre",
+    "Tooltip": "Niveau de sortie du profil de la fenêtre, en direct. Un appui le démarre ou l'arrête."
+  },
+  "com.emm.enki.setting": {
+    "Name": "Réglage d'un bloc",
+    "Tooltip": "Bascule un interrupteur d'un bloc (sourdine…) ou pose une valeur (gain…)."
+  },
+  "com.emm.enki.record-split": {
+    "Name": "Nouveau fichier",
+    "Tooltip": "Chaque enregistreur du profil de la fenêtre commence un nouveau fichier."
+  },
+  "com.emm.enki.record-pause": {
+    "Name": "Pause de l'enregistrement",
+    "Tooltip": "Met en pause ou reprend les enregistreurs du profil de la fenêtre."
+  },
+  "com.emm.enki.command": {
+    "Name": "Commande Enki",
+    "Tooltip": "Lance n'importe quelle commande d'Enki, avec ses paramètres. Commandes des plugins comprises."
+  },
+  "com.emm.enki.dial": {
+    "Name": "Molette d'un bloc",
+    "Tooltip": "Tourner : un réglage numérique d'un bloc (le gain par défaut). Appui ou toucher : un interrupteur (la sourdine par défaut)."
+  },
+  "Localization": {
+    "Adjust": "Régler",
+    "Mute": "Sourdine"
+  },
+  "com.emm.enki.scene": {
+    "Name": "Scène",
+    "Tooltip": "Met à l'antenne une scène d'un Sélecteur de scènes. La touche montre son aperçu en direct, encadré de rouge à l'antenne."
+  }
+}

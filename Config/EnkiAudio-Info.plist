@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAppleScriptEnabled</key>
+	<true/>
+	<key>OSAScriptingDefinition</key>
+	<string>Enki.sdef</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Eko écrit ce qui est dit dans le module Transcription, sur le Mac. / Eko writes down what is said in the Transcribe module, on the Mac.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Eko capte le son d'une app ou de tout le Mac pour le traiter et l'envoyer vers vos enceintes. / Eko captures the sound of an app or of the whole Mac to process it and send it to your speakers.</string>
+	<key>NSCameraUseContinuityCameraDeviceType</key>
+	<true/>
+</dict>
+</plist>

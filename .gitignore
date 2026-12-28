@@ -1,0 +1,17 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+captures/
+_to_delete/
+27.1-27A9275/
+project.pbxproj.avant-*
+StreamDeck/node_modules/
+StreamDeck/dist/
+StreamDeck/com.emm.enki.sdPlugin/logs/
+
+# Ne part pas sur GitHub (23/12)
+Archives/
+27.*/
+Pilote/build/
+docs/images/*-light-old.png
+_publication/

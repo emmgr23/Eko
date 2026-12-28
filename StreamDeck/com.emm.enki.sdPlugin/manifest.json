@@ -1,0 +1,197 @@
+{
+  "Name": "Enki",
+  "Version": "1.2.0.0",
+  "Author": "emmgr",
+  "Actions": [
+    {
+      "Name": "Start / Stop",
+      "UUID": "com.emm.enki.toggle",
+      "Icon": "imgs/actions/toggle/icon",
+      "Tooltip": "Starts or stops the window profile, or a profile you choose. Red while it runs.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/toggle/key0",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Image": "imgs/actions/toggle/key1",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "ui/pi.html",
+      "DisableAutomaticStates": true
+    },
+    {
+      "Name": "Open Profile",
+      "UUID": "com.emm.enki.profile",
+      "Icon": "imgs/actions/profile/icon",
+      "Tooltip": "Opens a profile in Enki's window. Lit while it is there.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/profile/key0",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Image": "imgs/actions/profile/key1",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "ui/pi.html",
+      "DisableAutomaticStates": true
+    },
+    {
+      "Name": "Level Meter",
+      "UUID": "com.emm.enki.meter",
+      "Icon": "imgs/actions/meter/icon",
+      "Tooltip": "Live output level of the window profile. Press to start or stop it.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/meter/key0",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "Block Setting",
+      "UUID": "com.emm.enki.setting",
+      "Icon": "imgs/actions/setting/icon",
+      "Tooltip": "Toggles a switch of a block (mute…) or sets a value (gain…).",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/setting/key0",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Image": "imgs/actions/setting/key1",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "ui/pi.html",
+      "DisableAutomaticStates": true
+    },
+    {
+      "Name": "New Recording File",
+      "UUID": "com.emm.enki.record-split",
+      "Icon": "imgs/actions/record-split/icon",
+      "Tooltip": "Every recorder of the window profile starts a new file.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/record-split/key0",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Pause Recording",
+      "UUID": "com.emm.enki.record-pause",
+      "Icon": "imgs/actions/record-pause/icon",
+      "Tooltip": "Pauses or resumes the recorders of the window profile.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/record-pause/key0",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Image": "imgs/actions/record-pause/key1",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "DisableAutomaticStates": true
+    },
+    {
+      "Name": "Enki Command",
+      "UUID": "com.emm.enki.command",
+      "Icon": "imgs/actions/command/icon",
+      "Tooltip": "Runs any Enki command, with its parameters. Plug-in commands included.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/command/key0",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "ui/pi.html"
+    },
+    {
+      "Name": "Block Dial",
+      "UUID": "com.emm.enki.dial",
+      "Icon": "imgs/actions/dial/icon",
+      "Tooltip": "Turn: a numeric setting of a block (gain by default). Press or touch: a switch (mute by default).",
+      "Controllers": [
+        "Encoder"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/dial/key0",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "ui/pi.html",
+      "Encoder": {
+        "layout": "$B1",
+        "Icon": "imgs/actions/dial/encoder",
+        "TriggerDescription": {
+          "Rotate": "Adjust",
+          "Push": "Mute",
+          "Touch": "Mute"
+        }
+      }
+    },
+    {
+      "Name": "Scene",
+      "UUID": "com.emm.enki.scene",
+      "Icon": "imgs/actions/scene/icon",
+      "Tooltip": "Puts a scene of a Scene Switcher on air. The key shows its live preview, framed in red while on air.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/scene/key0",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "ui/pi.html"
+    }
+  ],
+  "Category": "Enki",
+  "CategoryIcon": "imgs/plugin/category-icon",
+  "CodePath": "bin/plugin.js",
+  "Description": "Control Enki from your Stream Deck: profiles, live levels, block settings, recording, dials, scenes.",
+  "Icon": "imgs/plugin/marketplace",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24",
+    "Debug": "disabled"
+  },
+  "UUID": "com.emm.enki"
+}
