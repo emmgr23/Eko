@@ -38,7 +38,7 @@
   <tr>
     <td width="33%" valign="top"><a href="#surround-et-3d"><b>Surround et 3D</b></a><br>De 2.1 à 7.1.4, stéréo vers surround, 3D au casque.</td>
     <td width="33%" valign="top"><a href="#une-voix-propre"><b>Une voix propre</b></a><br>Voix nette, bruit appris, porte, dé-esseur, écho et larsen.</td>
-    <td width="33%" valign="top"><a href="#plugins"><b>Plugins</b></a><br>Audio Units et VST3, installés par glisser-déposer.</td>
+    <td width="33%" valign="top"><a href="#plugins"><b>Plugins</b></a><br>Audio Units et VST3. Glisse une Audio Unit pour l'installer.</td>
   </tr>
   <tr>
     <td width="33%" valign="top"><a href="#enregistrer"><b>Enregistrer</b></a><br>Six formats, nouveau fichier toutes les N minutes, silences retirés, tes noms de fichiers.</td>
@@ -176,7 +176,7 @@ Le même son sur un projecteur et sur ton Mac, ou sur deux enceintes dans deux p
 
 ## Plugins
 
-Chaque effet Audio Unit installé sur le Mac apparaît dans la bibliothèque, avec sa propre fenêtre. Les plugins VST3 marchent aussi. Dépose un Audio Unit (.component, installeur ou app de plugin) sur les réglages Plugins pour l'installer. Chaque plugin d'un autre développeur est vérifié avant d'entrer dans une session.
+Chaque effet Audio Unit installé sur le Mac apparaît dans la bibliothèque, avec sa propre fenêtre. Les plugins VST3 marchent aussi. Dépose une Audio Unit (.component, installeur ou app de plugin) sur les réglages Plugins pour l'installer. Chaque plugin d'un autre développeur est vérifié avant d'entrer dans une session.
 
 ## Enregistrer
 

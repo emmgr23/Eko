@@ -38,7 +38,7 @@
   <tr>
     <td width="33%" valign="top"><a href="#surround-and-3d"><b>Surround and 3D</b></a><br>From 2.1 to 7.1.4, stereo to surround, 3D for headphones.</td>
     <td width="33%" valign="top"><a href="#a-clean-voice"><b>A clean voice</b></a><br>Speech denoise, learned noise, gate, de-esser, echo and feedback control.</td>
-    <td width="33%" valign="top"><a href="#plug-ins"><b>Plug-ins</b></a><br>Audio Units and VST3, installed by drag and drop.</td>
+    <td width="33%" valign="top"><a href="#plug-ins"><b>Plug-ins</b></a><br>Audio Units and VST3. Drop an Audio Unit to install it.</td>
   </tr>
   <tr>
     <td width="33%" valign="top"><a href="#recording"><b>Recording</b></a><br>Six formats, new file every N minutes, silence removed, your file names.</td>
