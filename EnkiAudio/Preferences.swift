@@ -191,10 +191,6 @@ final class Preferences {
     var verifierMisesAJour: Bool = UserDefaults.standard.object(forKey: "verifierMisesAJour") as? Bool ?? true {
         didSet { d.set(verifierMisesAJour, forKey: "verifierMisesAJour") }
     }
-    /// Installer seul une version vérifiée (23/12) ; coché par défaut.
-    var installerMisesAJour: Bool = UserDefaults.standard.object(forKey: "installerMisesAJour") as? Bool ?? true {
-        didSet { d.set(installerMisesAJour, forKey: "installerMisesAJour") }
-    }
     var canal: CanalMiseAJour = CanalMiseAJour(rawValue: UserDefaults.standard.string(forKey: "canalMiseAJour") ?? "") ?? .officielles {
         didSet { d.set(canal.rawValue, forKey: "canalMiseAJour") }
     }
@@ -361,7 +357,9 @@ enum AgentLancement {
 // MARK: Mises à jour
 
 /// Lit les versions publiées sur GitHub. Rien n'est envoyé, aucune clé n'est
-/// utilisée : c'est l'API publique, sans connexion.
+/// utilisée : c'est l'API publique, sans connexion. Une version plus récente
+/// avec son archive fait clignoter l'icône de la barre des menus en rose et
+/// violet (LueurMiseAJour.swift) ; elle s'installe au clic, jamais seule.
 @Observable
 final class MisesAJour {
     static let shared = MisesAJour()
@@ -373,16 +371,33 @@ final class MisesAJour {
         case erreur(String)
     }
     var etat: Etat = .inconnu
-    /// Mise à jour automatique (23/12) : où en est l'installation.
+    /// Les étapes de l'installation, comme dans Vigyl.
+    enum Etape: Equatable { case telechargement, verification, installation }
     enum Installation: Equatable {
-        case aucune, telechargement(String), prete(String), erreur(String)
+        case aucune
+        case enCours(Etape)
+        case echec(String)
     }
-    var installation: Installation = .aucune
-    /// Archive de la dernière version vue, s'il y en a une.
-    private(set) var archive: URL?
+    private(set) var installation: Installation = .aucune
+    /// De 0 à 1 sur tout le tour : le téléchargement compte pour 80 %, mesuré
+    /// octet par octet ; les vérifications et l'échange se partagent le reste.
+    private(set) var avancement = 0.0
+    /// La dernière version vue sur GitHub, si elle a une archive.
+    private(set) var publiee: InstallationMiseAJour.Publiee?
+    var archive: URL? { publiee?.archive }
     var derniere: Date? = UserDefaults.standard.object(forKey: "derniereVerification") as? Date
+    /// La recherche demandée par un clic : la fenêtre attend sa réponse.
+    private(set) var recherche = false
+    @ObservationIgnored private var tache: Task<Void, Never>?
 
     var versionInstallee: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0" }
+
+    /// Une version plus récente attend d'être installée : l'icône clignote.
+    var prete: Bool {
+        guard case .disponible = etat, publiee != nil else { return false }
+        if case .enCours = installation { return false }
+        return true
+    }
 
     /// « 1.10 » est plus récent que « 1.9 » : comparaison nombre par nombre.
     nonisolated static func plusRecente(_ a: String, que b: String) -> Bool {
@@ -397,45 +412,41 @@ final class MisesAJour {
         return false
     }
 
-    /// Télécharge, vérifie et pose la version `tag`. Elle sert au prochain
-    /// lancement, ou tout de suite par « Relancer ».
-    func installer(_ tag: String) async {
-        if case .prete = installation { return }
-        if case .telechargement = installation { return }
-        guard let archive else { installation = .erreur(L("No archive in this release", "Pas d'archive dans cette version")); return }
-        installation = .telechargement(tag)
-        do {
-            let app = try await InstallationMiseAJour.preparer(archive, version: tag)
-            try InstallationMiseAJour.poser(app)
-            installation = .prete(tag)
-            Journal.shared.log("Mises à jour : \(tag) vérifiée (signature de l'équipe 4YP5DUU8MU) et installée, active au prochain lancement")
-            Notifications.envoyer(titre: L("Eko \(tag) is installed", "Eko \(tag) est installée"),
-                                  texte: L("It starts the next time Eko opens.", "Elle démarre à la prochaine ouverture d'Eko."))
-        } catch {
-            installation = .erreur("\(error)")
-            Journal.shared.log("Mises à jour : installation de \(tag) refusée, \(error)")
-        }
-    }
-
-    /// Une fois par jour au plus, si le réglage est coché.
+    /// Toutes les 6 h au plus (5 h 30 entre deux demandes, le minuteur passe
+    /// toutes les 6 h) : 4 demandes par jour, loin des 60 par heure que GitHub
+    /// accorde sans compte. Eko reste ouvert des jours dans la barre des menus.
     func verifierSiBesoin() {
         guard Preferences.shared.verifierMisesAJour else { return }
-        if let derniere, Date.now.timeIntervalSince(derniere) < 86_400 { return }
+        if let derniere, Date.now.timeIntervalSince(derniere) < 19_800 { return }
         Task { await verifier() }
+    }
+
+    /// Le geste « Chercher une mise à jour » : la fenêtre s'ouvre et attend.
+    func chercherMaintenant() {
+        guard !recherche else { return }
+        if case .echec = installation { installation = .aucune }
+        recherche = true
+        Task {
+            await verifier()
+            recherche = false
+        }
     }
 
     /// Code HTTP de la réponse, pour le journal et les tests.
     @discardableResult
     func verifier() async -> Int {
+        // Pendant l'installation, rien ne change sous ses pieds.
+        if case .enCours = installation { return 0 }
         etat = .verification
         let tests = Preferences.shared.canal == .tests
         // « latest » ignore les versions de test ; la liste les inclut.
         let chemin = tests ? "releases?per_page=1" : "releases/latest"
         var requete = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.depot)/\(chemin)")!)
         requete.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        requete.setValue("EnkiAudio/\(versionInstallee)", forHTTPHeaderField: "User-Agent")
+        requete.setValue("Eko/\(versionInstallee)", forHTTPHeaderField: "User-Agent")
         requete.timeoutInterval = 15
         requete.setValue("close", forHTTPHeaderField: "Connection")
+        requete.cachePolicy = .reloadIgnoringLocalCacheData
         do {
             // Session éphémère, sans connexion gardée ouverte : GitHub la
             // coupait 47 s plus tard, une ligne d'erreur TCP dans le journal.
@@ -448,6 +459,7 @@ final class MisesAJour {
             guard code == 200 else {
                 // 404 : dépôt privé ou sans version publiée.
                 etat = code == 404 ? .aucunePublication : .erreur("HTTP \(code)")
+                publiee = nil
                 Journal.shared.log("Mises à jour : réponse \(code) de GitHub (\(Self.depot))")
                 return code
             }
@@ -456,18 +468,86 @@ final class MisesAJour {
             guard let version, let tag = version["tag_name"] as? String,
                   let page = (version["html_url"] as? String).flatMap(URL.init(string:)) else {
                 etat = .aucunePublication
+                publiee = nil
                 return code
             }
-            etat = Self.plusRecente(tag, que: versionInstallee) ? .disponible(version: tag, page: page) : .aJour
-            archive = InstallationMiseAJour.archive(version)
-            Journal.shared.log("Mises à jour : dernière version \(tag), installée \(versionInstallee), archive \(archive?.lastPathComponent ?? "absente")")
-            if case .disponible = etat, Preferences.shared.installerMisesAJour { Task { await installer(tag) } }
+            let nouvelle = Self.plusRecente(tag, que: versionInstallee)
+            etat = nouvelle ? .disponible(version: tag, page: page) : .aJour
+            publiee = nouvelle ? InstallationMiseAJour.lire(version) : nil
+            Journal.shared.log("Mises à jour : dernière version \(tag), installée \(versionInstallee), archive \(publiee.map { "\($0.archive.lastPathComponent), \($0.octets) octets, empreinte \($0.empreinte == nil ? "absente" : "annoncée")" } ?? "absente")")
             return code
         } catch {
             etat = .erreur(error.localizedDescription)
             Journal.shared.log("Mises à jour : ERREUR \(error.localizedDescription)")
             return -1
         }
+    }
+
+    /// Le bouton « Mettre à jour » : télécharge, vérifie, échange, rouvre.
+    func installer() {
+        guard let v = publiee else { return }
+        if case .enCours = installation { return }
+        let cible = Bundle.main.bundleURL
+        guard InstallationMiseAJour.remplacable(cible) else {
+            installation = .echec(L("Eko must be in the Applications folder to update itself", "Eko doit être dans le dossier Applications pour se mettre à jour"))
+            Journal.shared.log("Mises à jour : refusée hors du dossier Applications (\(cible.path))")
+            return
+        }
+        avancement = 0
+        installation = .enCours(.telechargement)
+        Journal.shared.log("Mises à jour : installation de \(v.numero) demandée")
+        tache = Task {
+            let debut = ContinuousClock.now
+            do {
+                let app = try await InstallationMiseAJour.telecharger(v, pour: cible, versionActuelle: versionInstallee,
+                    recu: { p in self.avancement = max(self.avancement, 0.8 * p) },
+                    verification: { self.installation = .enCours(.verification); self.avancement = 0.85 })
+                installation = .enCours(.installation)
+                avancement = 0.95
+                // Annuler vaut jusqu'ici. 700 ms : le temps de lire « Installation ».
+                try await Task.sleep(for: .milliseconds(700))
+                try Task.checkCancellation()
+                try InstallationMiseAJour.echanger(app, avec: cible)
+                avancement = 1
+                Journal.shared.log("Mises à jour : \(v.numero) vérifiée (signature de l'équipe 4YP5DUU8MU, macOS d'accord) et posée en \(Int((ContinuousClock.now - debut).components.seconds)) s, Eko se rouvre")
+                // Après l'échange, l'ancienne est à la place de la neuve : elle
+                // part avec son dossier de travail au prochain lancement.
+                UserDefaults.standard.set(app.deletingLastPathComponent().path, forKey: "ancienneCopieEko")
+                try InstallationMiseAJour.rouvrirApresArret(cible)
+                try? await Task.sleep(for: .milliseconds(600))
+                NSApp.terminate(nil)
+            } catch {
+                guard !Task.isCancelled else { return }
+                let texte = (error as? InstallationMiseAJour.Refus)?.texte ?? error.localizedDescription
+                installation = .echec(texte)
+                Journal.shared.log("Mises à jour : installation de \(v.numero) arrêtée, \(texte)")
+            }
+        }
+    }
+
+    /// Annuler : possible jusqu'à l'échange, qui tient en un instant.
+    func annuler() {
+        guard case .enCours(let e) = installation, e != .installation else { return }
+        tache?.cancel()
+        tache = nil
+        installation = .aucune
+        avancement = 0
+        Journal.shared.log("Mises à jour : annulée")
+    }
+
+    /// Au lancement : l'ancienne copie gardée pendant l'échange s'en va, la
+    /// nouvelle a su se lancer.
+    func nettoyerApresInstallation() {
+        guard let p = UserDefaults.standard.string(forKey: "ancienneCopieEko") else { return }
+        UserDefaults.standard.removeObject(forKey: "ancienneCopieEko")
+        Task.detached(priority: .background) { try? FileManager.default.removeItem(atPath: p) }
+        Journal.shared.log("Mises à jour : Eko \(versionInstallee) installée depuis Eko, ancienne copie retirée")
+    }
+
+    /// Pour les captures et le banc : un état d'exemple, jamais gardé.
+    /// Hors DEBUG aussi : le banc est compilé dans toutes les versions.
+    func montrerExemple(_ e: Etat, publiee p: InstallationMiseAJour.Publiee?, installation i: Installation = .aucune, avancement a: Double = 0) {
+        (etat, publiee, installation, avancement) = (e, p, i, a)
     }
 }
 

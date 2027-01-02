@@ -422,7 +422,7 @@ struct Canevas: View {
             ForEach(session.graphe.liaisons) { l in
                 if let a = session.graphe.noeud(l.de), let b = session.graphe.noeud(l.vers) {
                     Cable(depart: Mesures.portSortie(a), arrivee: Mesures.portEntree(b, l.entree), actif: session.enMarche,
-                          image: a.type.mediaSortie == .image)
+                          image: a.type.mediaSortie == .image, son: session.enMarche ? session.visuels[a.id] : nil)
                 }
             }
             if let l = liaisonEnCours, let a = session.graphe.noeud(l.de) {

@@ -270,6 +270,8 @@ Si une sortie joue dans la carte que lit une entrée, le son reviendrait et mont
 
 Eko vit dans la barre des menus, son icône bouge avec le son. Un clic montre tes profils avec un bouton de démarrage chacun, la source, les effets et la sortie du profil de la fenêtre, et les cartes du Mac avec leurs volumes.
 
+Quand une nouvelle version est publiée sur GitHub, l'icône clignote en rose et violet. Clic droit dessus, puis Mettre à jour : Eko télécharge la nouvelle version, vérifie qu'elle est signée par son développeur, prend sa place et se rouvre. Rien ne s'installe sans ton clic.
+
 ## Demandes
 
 <p align="center">
@@ -329,7 +331,66 @@ Les paquets Swift (WhisperKit) sont récupérés par Xcode. Voir [CONTRIBUTING.m
 
 ## Autres apps du même développeur
 
-[Vigyl](https://github.com/emmgr23/vigyl) · [Remote Desktop](https://apps.apple.com/app/id6825457720) · [NabuKey](https://apps.apple.com/app/id6807318805) · [Silim](https://apps.apple.com/app/id6804481963) · [Plasma Ball](https://apps.apple.com/app/id6807157622) · [Calib](https://apps.apple.com/app/id6832501235) · [Synapsdex](https://chromewebstore.google.com/detail/synapsdex/dlbcdaecibhalkjebnjoaklfmakjfoml) · [emmgr.dev](https://emmgr.dev/apps)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/emmgr23/vigyl"><img src="docs/images/apps/vigyl.png" width="56" height="56" align="left" alt="Vigyl"></a>
+      <a href="https://github.com/emmgr23/vigyl"><b>Vigyl</b></a><br>
+      <sub>Mac · gratuite et open source · GitHub</sub><br>
+      Un moniteur de sécurité et d'activité. Il surveille ce qui se passe sur ton Mac, et te l'explique avec des mots simples.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/emmgr23/Gramatix"><img src="docs/images/apps/gramatix.png" width="56" height="56" align="left" alt="Gramatix"></a>
+      <a href="https://github.com/emmgr23/Gramatix"><b>Gramatix</b></a><br>
+      <sub>Mac · gratuite et open source · GitHub</sub><br>
+      Corrige, explique et traduit le texte que tu sélectionnes, dans n'importe quelle app. Règles de grammaire, reformulation, synonymes, conjugaison, ton et prononciation, avec le fournisseur d'IA et la clé de ton choix.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6825457720"><img src="docs/images/apps/remote-desktop.png" width="56" height="56" align="left" alt="Remote Desktop"></a>
+      <a href="https://apps.apple.com/app/id6825457720"><b>Remote Desktop</b></a><br>
+      <sub>iPhone, iPad, Mac · App Store</sub><br>
+      Contrôler un ordinateur à distance, par VNC ou par un boîtier KVM.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6807318805"><img src="docs/images/apps/nabukey.png" width="56" height="56" align="left" alt="NabuKey"></a>
+      <a href="https://apps.apple.com/app/id6807318805"><b>NabuKey</b></a><br>
+      <sub>iPhone, iPad · App Store</sub><br>
+      Un clavier avec dictée, correction et traduction, et des thèmes à composer.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6804481963"><img src="docs/images/apps/silim.png" width="56" height="56" align="left" alt="Silim"></a>
+      <a href="https://apps.apple.com/app/id6804481963"><b>Silim</b></a><br>
+      <sub>iPhone, iPad · App Store</sub><br>
+      Un lecteur RSS et un navigateur qui bloque les publicités et les traqueurs.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6807157622"><img src="docs/images/apps/plasma-ball.png" width="56" height="56" align="left" alt="Plasma Ball"></a>
+      <a href="https://apps.apple.com/app/id6807157622"><b>Plasma Ball</b></a><br>
+      <sub>Mac · App Store</sub><br>
+      Une boule de plasma en 3D, animée, en fond d'écran.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6832501235"><img src="docs/images/apps/calib.png" width="56" height="56" align="left" alt="Calib"></a>
+      <a href="https://apps.apple.com/app/id6832501235"><b>Calib</b></a><br>
+      <sub>Mac · App Store</sub><br>
+      Des mires en plein écran pour régler un projecteur, une télé ou un moniteur.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://chromewebstore.google.com/detail/synapsdex/dlbcdaecibhalkjebnjoaklfmakjfoml"><img src="docs/images/apps/synapsdex.png" width="56" height="56" align="left" alt="Synapsdex"></a>
+      <a href="https://chromewebstore.google.com/detail/synapsdex/dlbcdaecibhalkjebnjoaklfmakjfoml"><b>Synapsdex</b></a><br>
+      <sub>Chrome · Chrome Web Store</sub><br>
+      Un panneau dans X pour préparer tes réponses et tes posts.
+    </td>
+  </tr>
+</table>
+
+Toutes sur [emmgr.dev](https://emmgr.dev/apps).
 
 ## Licence
 

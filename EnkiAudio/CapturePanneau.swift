@@ -247,6 +247,46 @@ enum CapturePanneau {
     /// d'exemple, en anglais, en sombre, au double (nettes sur un écran
     /// Retina), dans docs/images à la racine du projet. Refaites quand le
     /// numéro de la clé change.
+    /// La mise à jour façon Vigyl (29/12), pour la montrer à emm : la
+    /// fenêtre (version prête, téléchargement), la carte du panneau et
+    /// l'icône dans ses deux couleurs. En français, clair et sombre, dans
+    /// _publication/captures-maj. Les états sont des exemples, remis ensuite.
+    static func enregistrerMiseAJour() {
+        let cle = "capturesMiseAJour2"
+        guard !UserDefaults.standard.bool(forKey: cle) else { return }
+        UserDefaults.standard.set(true, forKey: cle)
+        let dossier = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "_publication/captures-maj", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        let maj = MisesAJour.shared
+        let avant = (maj.etat, maj.publiee)
+        defer { maj.montrerExemple(avant.0, publiee: avant.1) }
+        let v = InstallationMiseAJour.Publiee(numero: "1.1", archive: URL(string: "https://github.com/emmgr23/Eko/releases/download/v1.1/Eko-1.1.zip")!,
+                                              octets: 31_457_280, empreinte: nil, page: URL(string: "https://github.com/emmgr23/Eko/releases/tag/v1.1")!,
+                                              notes: "- Anti-larsen plus rapide pendant la voix\n- Clic droit sur l'icône : Mettre à jour\n- L'icône clignote quand une version sort")
+        maj.montrerExemple(.disponible(version: "v1.1", page: v.page), publiee: v)
+        capturer(VueMiseAJour(fermer: {}), nom: "fenetre-prete", taille: nil, dossier: dossier, suffixe: "", echelle: 2)
+        capturer(CarteMiseAJour().padding(14).frame(width: 340), nom: "carte-panneau", taille: nil, dossier: dossier, suffixe: "", echelle: 2)
+        maj.montrerExemple(.disponible(version: "v1.1", page: v.page), publiee: v, installation: .enCours(.telechargement), avancement: 0.46)
+        capturer(VueMiseAJour(fermer: {}), nom: "fenetre-telechargement", taille: nil, dossier: dossier, suffixe: "", echelle: 2)
+        maj.montrerExemple(.disponible(version: "v1.1", page: v.page), publiee: v, installation: .enCours(.installation), avancement: 0.95)
+        capturer(VueMiseAJour(fermer: {}), nom: "fenetre-installation", taille: nil, dossier: dossier, suffixe: "", echelle: 2)
+        // L'icône : ordinaire, puis rose, puis violet, comme dans la barre, à 4 fois.
+        struct Icones: View {
+            @Environment(\.colorScheme) private var schema
+            var body: some View {
+                let m = IconeNiveaux.enki(enMarche: true)
+                HStack(spacing: 28) {
+                    Image(nsImage: m).renderingMode(.template).resizable().interpolation(.high).frame(width: 76, height: 64).foregroundStyle(.primary)
+                    Image(nsImage: LueurMiseAJour.teinter(m, LueurMiseAJour.teinte(0, sombre: schema == .dark))).resizable().interpolation(.high).frame(width: 76, height: 64)
+                    Image(nsImage: LueurMiseAJour.teinter(m, LueurMiseAJour.teinte(5, sombre: schema == .dark))).resizable().interpolation(.high).frame(width: 76, height: 64)
+                }
+                .padding(24)
+            }
+        }
+        capturer(Icones(), nom: "icone", taille: nil, dossier: dossier, suffixe: "", echelle: 2)
+    }
+
     static func enregistrerPageGitHub() {
         let cle = "capturesGitHub5"
         guard !UserDefaults.standard.bool(forKey: cle) else { return }
@@ -496,8 +536,11 @@ enum CapturePanneau {
     }
 }
 /// Les 13 visuels avec des niveaux simulés, pour vérifier leur dessin.
-private struct PlancheModules: View {
+struct PlancheModules: View {
+    /// Tournage de la vidéo (01/01) : l'état de chaque image, à la place des niveaux fixes.
+    var etatImpose: EtatVisuel? = nil
     private var etat: EtatVisuel {
+        if let etatImpose { return etatImpose }
         var e = EtatVisuel()
         // -6 dB à gauche, -10 dB à droite, crête à -3 dB.
         e.g = 0.501; e.d = 0.316; e.crete = 0.708; e.tenue = 10
@@ -555,15 +598,31 @@ struct CanevasDemo: View {
     let etats: [UUID: EtatVisuel]
     let selection: UUID?
     let zoom: CGFloat
+    /// Vidéo de présentation (01/01) : l'instant où chaque bloc apparaît, en
+    /// secondes, et l'instant du film. Un bloc absent de la table est là dès
+    /// le départ. Un bloc apparaît en 0,4 s (fondu et 10 points de glissé) ;
+    /// un câble se trace en 0,6 s, 0,2 s après que ses deux blocs sont là.
+    var apparitions: [UUID: Double] = [:]
+    var instant: Double = .infinity
+
+    private func presence(_ id: UUID) -> Double {
+        guard let a = apparitions[id] else { return 1 }
+        let x = min(1, max(0, (instant - a) / 0.4)); return x * x * (3 - 2 * x)
+    }
+    private func trace(_ l: Liaison) -> Double {
+        let a = max(apparitions[l.de] ?? -10, apparitions[l.vers] ?? -10) + 0.2
+        let x = min(1, max(0, (instant - a) / 0.6)); return x * x * (3 - 2 * x)
+    }
 
     var body: some View {
         Grille(zoom: zoom, decalage: .zero)
             .overlay(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
                     ForEach(graphe.liaisons) { l in
-                        if let a = graphe.noeud(l.de), let b = graphe.noeud(l.vers) {
+                        if let a = graphe.noeud(l.de), let b = graphe.noeud(l.vers), trace(l) > 0 {
+                            // Le son ne passe qu'une fois le câble tracé en entier.
                             Cable(depart: Mesures.portSortie(a), arrivee: Mesures.portEntree(b, l.entree), actif: true,
-                                  image: a.type.mediaSortie == .image)
+                                  image: a.type.mediaSortie == .image, son: trace(l) >= 1 ? etats[a.id] : nil, trace: trace(l))
                         }
                     }
                     ForEach(graphe.noeuds) { n in
@@ -572,15 +631,20 @@ struct CanevasDemo: View {
                         BlocVue(noeud: n, selectionne: n.id == selection, etat: etats[n.id] ?? EtatVisuel(), enMarche: true, actif: true)
                             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .frame(width: Mesures.taille(n).width, height: Mesures.taille(n).height)
-                            .position(x: n.x, y: n.y)
+                            .opacity(presence(n.id))
+                            .position(x: n.x, y: n.y + 10 * (1 - presence(n.id)))
                     }
                     ForEach(graphe.noeuds) { n in
                         ForEach(0..<n.type.nombreEntrees, id: \.self) { k in
                             PortVue(teinte: n.type.categorie.teinte, relie: graphe.entreeDe(n.id, rond: k) != nil, petit: n.type.nombreEntrees > 1)
+                                .opacity(presence(n.id))
+                                .offset(y: 10 * (1 - presence(n.id)))
                                 .position(Mesures.portEntree(n, k))
                         }
                         if n.type.aUneSortie {
                             PortVue(teinte: n.type.categorie.teinte, relie: !graphe.enfants(n.id).isEmpty)
+                                .opacity(presence(n.id))
+                                .offset(y: 10 * (1 - presence(n.id)))
                                 .position(Mesures.portSortie(n))
                         }
                     }

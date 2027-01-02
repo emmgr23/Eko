@@ -45,9 +45,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { Ouvreur.ouvrirFenetre() }
         }
         AgentLancement.mettreAJour()
+        MisesAJour.shared.nettoyerApresInstallation()
         MisesAJour.shared.verifierSiBesoin()
+        // Clic droit sur l'icône de la barre des menus : le menu avec Mettre à jour.
+        MenuBarre.shared.ecouter()
         // Eko reste ouvert des jours dans la barre des menus : la vérification
-        // repasse toutes les 6 h (verifierSiBesoin n'agit qu'une fois par jour).
+        // repasse toutes les 6 h (verifierSiBesoin attend 5 h 30 entre deux).
         Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in
             Task { @MainActor in MisesAJour.shared.verifierSiBesoin() }
         }
@@ -108,6 +111,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Banc.lancer()
         CapturePanneau.enregistrer()
         CapturePanneau.enregistrerPageGitHub()
+        CapturePanneau.enregistrerMiseAJour()
+        Tournage.lancer()
         Task {
             // Les tests tournent en partie sur le fil principal (encodages,
             // lectures de fichiers : 0,5 à 1,5 s le 29/10) : leurs LENTEURs
@@ -346,8 +351,51 @@ struct EnkiAudioApp: App {
 struct IconeBarreMenus: View {
     private let session = Session.shared
     private let preferences = Preferences.shared
+    private let maj = MisesAJour.shared
     @Environment(\.openWindow) private var ouvrirFenetre
+    @Environment(\.colorScheme) private var schema
+    /// Change à chaque teinte du clignotement (LueurMiseAJour) : l'icône se redessine.
+    @State private var instant = Date()
+
     var body: some View {
+        Group {
+            if maj.prete {
+                // Une mise à jour attend : la même icône, peinte en rose et violet.
+                let _ = instant
+                Image(nsImage: LueurMiseAJour.teinter(modele, LueurMiseAJour.teinte(LueurMiseAJour.rang(.now).rang, sombre: schema == .dark)))
+                    .accessibilityLabel(L("Eko: an update is ready", "Eko : une mise à jour est prête"))
+            } else {
+                icone
+            }
+        }
+            .onAppear { if Ouvreur.action == nil { Ouvreur.action = ouvrirFenetre } }
+            // Le clignotement ne tourne que pendant une mise à jour prête.
+            .task(id: maj.prete) {
+                while maj.prete && !Task.isCancelled {
+                    let suivant = LueurMiseAJour.rang(.now).suivant
+                    try? await Task.sleep(for: .seconds(max(0.02, suivant.timeIntervalSinceNow)))
+                    instant = .now
+                }
+            }
+    }
+
+    /// L'icône du moment en image modèle, pour la peindre.
+    private var modele: NSImage {
+        if session.enMarche && preferences.animationBarre == .egaliseur {
+            return IconeNiveaux.egaliseur(niveau: max(session.picGauche, session.picDroit), temps: Date().timeIntervalSinceReferenceDate)
+        } else if session.enMarche && preferences.animationBarre == .vumetre {
+            return IconeNiveaux.image(gauche: session.picGauche, droite: session.picDroit)
+        } else if preferences.iconeBarre.estImage {
+            return IconeNiveaux.enki(enMarche: session.enMarche)
+        }
+        // 15 points, la taille des symboles de la barre des menus.
+        let i = NSImage(systemSymbolName: preferences.iconeBarre.symbole(enMarche: session.enMarche), accessibilityDescription: "Eko")?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .regular)) ?? NSImage(size: IconeNiveaux.taille)
+        i.isTemplate = true
+        return i
+    }
+
+    @ViewBuilder private var icone: some View {
         Group {
             if session.enMarche && preferences.animationBarre == .egaliseur {
                 // Redessinée à chaque relevé des niveaux (20 par seconde) : le
@@ -361,7 +409,6 @@ struct IconeBarreMenus: View {
                 Image(systemName: preferences.iconeBarre.symbole(enMarche: session.enMarche))
             }
         }
-            .onAppear { if Ouvreur.action == nil { Ouvreur.action = ouvrirFenetre } }
     }
 }
 

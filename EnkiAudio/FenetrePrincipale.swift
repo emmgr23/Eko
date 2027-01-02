@@ -335,16 +335,43 @@ struct Cable: View {
     var provisoire = false
     /// Câble d'image (vidéo) : couleur de la famille Vidéo, plus épais.
     var image = false
+    /// Le son qui entre dans ce câble : l'état du module de départ (niveaux et
+    /// historique de 48 crêtes, une toutes les 50 ms). Nil : pas de son à montrer.
+    var son: EtatVisuel? = nil
+    /// Part tracée, de 0 à 1 : le câble qui se dessine du départ vers
+    /// l'arrivée (vidéo de présentation, 01/01). 1 partout ailleurs.
+    var trace: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var calme
 
     var body: some View {
         TimelineView(.animation(paused: !actif)) { contexte in
+            let t = contexte.date.timeIntervalSinceReferenceDate
             // Les tirets avancent de 24 points par seconde quand le son passe.
-            let phase = actif ? -CGFloat(contexte.date.timeIntervalSinceReferenceDate * 24).truncatingRemainder(dividingBy: 12) : 0
+            let phase = actif ? -CGFloat(t * 24).truncatingRemainder(dividingBy: 12) : 0
             let couleur = image ? Color.mint : Color.accentColor
-            courbe
-                .stroke(actif || provisoire ? couleur : (image ? Color.mint.opacity(0.5) : Color.secondary.opacity(0.45)),
-                        style: StrokeStyle(lineWidth: image ? 3 : 2, lineCap: .round,
-                                           dash: actif || provisoire ? [6, 6] : [], dashPhase: phase))
+            // Force du son de 0 à 1 : la crête du module de départ, sur 48 dB
+            // (-48 dBFS ne se voit pas, 0 dBFS remplit l'onde).
+            let force = son.map { Self.force(max($0.g, $0.d)) } ?? 0
+            ZStack {
+                courbe.trimmedPath(from: 0, to: trace)
+                    .stroke(actif || provisoire ? couleur.opacity(1 - 0.45 * force) : (image ? Color.mint.opacity(0.5) : Color.secondary.opacity(0.45)),
+                            style: StrokeStyle(lineWidth: image ? 3 : 2, lineCap: .round,
+                                               dash: actif || provisoire ? [6, 6] : [], dashPhase: phase))
+                // LE SON QUI PASSE (01/01/2027, emm : « que les fils puissent être
+                // aussi comme des égaliseurs quand la musique passe entre chaque
+                // module [...] que ça soit organique, vivant »). L'onde suit
+                // l'historique du module de départ, étalé le long du câble : le
+                // plus récent au départ, le plus ancien à l'arrivée. Un coup de
+                // son part du bloc et voyage jusqu'au suivant en 2,4 s.
+                if actif, !calme, let son, force > 0.01 {
+                    let onde = Self.onde(depart, arrivee, historique: son.historique, instant: t).trimmedPath(from: 0, to: trace)
+                    onde
+                        .stroke(couleur.opacity(0.28 * force), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                        .blur(radius: 5)
+                    onde
+                        .stroke(couleur.opacity(0.3 + 0.6 * force), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                }
+            }
         }
         .allowsHitTesting(false)
     }
@@ -358,6 +385,65 @@ struct Cable: View {
     }
 
     static func controles(_ a: CGPoint, _ b: CGPoint) -> (CGPoint, CGPoint) { Geometrie.controles(a, b) }
+
+    /// Le relief de l'onde : 36 dB de plage, au carré, pour que le rythme se
+    /// voie (le 01/01, sur 48 dB sans carré, une voix de -26 à -3 dBFS donnait
+    /// une onde presque égale partout ; ici de 0,08 à 0,81).
+    nonisolated static func relief(_ v: Float) -> CGFloat {
+        guard v > 0 else { return 0 }
+        let x = min(1, max(0, (20 * log10(Double(v)) + 36) / 36))
+        return CGFloat(x * x)
+    }
+
+    /// Une crête linéaire ramenée de 0 à 1 sur 48 dB.
+    nonisolated static func force(_ v: Float) -> CGFloat {
+        guard v > 0 else { return 0 }
+        return CGFloat(min(1, max(0, (20 * log10(Double(v)) + 48) / 48)))
+    }
+
+    /// L'onde le long du câble. Un point tous les 2 points de longueur (au
+    /// moins 48) ; chacun écarté de la courbe, perpendiculairement, de
+    /// l'enveloppe du son à cet endroit (6 points au plus) multipliée par une
+    /// vibration douce qui avance vers l'arrivée : longueur d'onde 26 points,
+    /// 1,8 Hz (le 01/01, 16 points plus une harmonique de 7 faisaient des
+    /// dents de scie). Nulle aux deux bouts : le câble reste accroché aux ronds.
+    static func onde(_ a: CGPoint, _ b: CGPoint, historique h: [Float], instant t: Double) -> Path {
+        let (c1, c2) = Geometrie.controles(a, b)
+        func point(_ u: CGFloat) -> CGPoint {
+            let v = 1 - u
+            return CGPoint(x: v * v * v * a.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u * u * u * b.x,
+                           y: v * v * v * a.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u * u * u * b.y)
+        }
+        // Longueur approchée par la corde et le polygone de contrôle.
+        let longueur = (hypot(b.x - a.x, b.y - a.y) + hypot(c1.x - a.x, c1.y - a.y) + hypot(c2.x - c1.x, c2.y - c1.y) + hypot(b.x - c2.x, b.y - c2.y)) / 2
+        let n = max(48, Int(longueur / 2))
+        return Path { p in
+            var precedent = a
+            for i in 0...n {
+                let u = CGFloat(i) / CGFloat(n)
+                let c = point(u)
+                let suivant = point(min(1, u + 1 / CGFloat(n)))
+                // Normale à la courbe en ce point.
+                var dx = suivant.x - precedent.x, dy = suivant.y - precedent.y
+                let l = max(0.001, hypot(dx, dy)); dx /= l; dy /= l
+                precedent = c
+                // Enveloppe : le relevé de l'historique à cet endroit du câble,
+                // interpolé entre deux relevés voisins.
+                var env: CGFloat = 0
+                if !h.isEmpty {
+                    let x = (1 - u) * CGFloat(h.count - 1)
+                    let k = Int(x), f = x - CGFloat(k)
+                    let v0 = relief(h[k]), v1 = relief(h[min(h.count - 1, k + 1)])
+                    env = v0 + (v1 - v0) * f
+                }
+                let s = u * longueur
+                let vibration = sin(2 * .pi * (s / 26 - 1.8 * t))
+                let ecart = 6 * env * sin(.pi * u) * CGFloat(vibration)
+                let q = CGPoint(x: c.x - dy * ecart, y: c.y + dx * ecart)
+                if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
+            }
+        }
+    }
 }
 
 struct BlocVue: View {

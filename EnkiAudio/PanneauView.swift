@@ -17,6 +17,8 @@ struct PanneauView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             entete
+            // Une nouvelle version : la carte prend la couleur de l'icône.
+            CarteMiseAJour()
             if session.profils.count > 1 { profils }
             chaine
             VuePupitre()
@@ -292,6 +294,9 @@ struct PanneauView: View {
                 NSApp.activate()
             }
             .help(L("Ask for a feature, or vote for one", "Demander une fonction, ou voter pour une autre"))
+            #if DEBUG
+            // Les essais ne sont pas compilés en Release : le 02/01, trois d'entre eux, appelés
+            // d'ici, faisaient échouer l'archive de la 1.0.
             Menu("Tests") {
                 Button(L("Capture aggregate and ARZOPA", "Agrégat de capture et ARZOPA")) {
                     Task { await AppDelegate.shared?.testAudio.testerAgregat() }
@@ -306,6 +311,7 @@ struct PanneauView: View {
                 Button(L("Eko device, muted 15 s", "Carte Eko, muet 15 s")) { Task { await AppDelegate.shared?.testAudio.lancer(carte: "Eko") } }
             }
             .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+            #endif
             Spacer()
             Button(L("Settings", "Réglages")) {
                 openSettings()

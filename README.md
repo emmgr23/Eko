@@ -270,6 +270,8 @@ If an output plays into the device an input reads, the sound would come back and
 
 Eko lives in the menu bar. The icon moves with the sound. One click shows your profiles with a start button each, the source, effects and output of the profile in the window, and the devices of the Mac with their volumes.
 
+When a new version is published on GitHub, the icon blinks pink and violet. Right-click it and choose Update: Eko downloads the new version, checks that it is signed by its developer, replaces itself and reopens. Nothing installs without your click.
+
 ## Feature requests
 
 <p align="center">
@@ -329,7 +331,66 @@ Swift packages (WhisperKit) are fetched by Xcode. See [CONTRIBUTING.md](CONTRIBU
 
 ## Other apps by the same developer
 
-[Vigyl](https://github.com/emmgr23/vigyl) · [Remote Desktop](https://apps.apple.com/app/id6825457720) · [NabuKey](https://apps.apple.com/app/id6807318805) · [Silim](https://apps.apple.com/app/id6804481963) · [Plasma Ball](https://apps.apple.com/app/id6807157622) · [Calib](https://apps.apple.com/app/id6832501235) · [Synapsdex](https://chromewebstore.google.com/detail/synapsdex/dlbcdaecibhalkjebnjoaklfmakjfoml) · [emmgr.dev](https://emmgr.dev/apps)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://github.com/emmgr23/vigyl"><img src="docs/images/apps/vigyl.png" width="56" height="56" align="left" alt="Vigyl"></a>
+      <a href="https://github.com/emmgr23/vigyl"><b>Vigyl</b></a><br>
+      <sub>Mac · free and open source · GitHub</sub><br>
+      A security and activity monitor. It watches what happens on your Mac, and explains it in plain words.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/emmgr23/Gramatix"><img src="docs/images/apps/gramatix.png" width="56" height="56" align="left" alt="Gramatix"></a>
+      <a href="https://github.com/emmgr23/Gramatix"><b>Gramatix</b></a><br>
+      <sub>Mac · free and open source · GitHub</sub><br>
+      Corrects, explains and translates the text you select, in any app. Grammar rules, rephrasing, synonyms, conjugation, tone and pronunciation, with the AI provider and the key you choose.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6825457720"><img src="docs/images/apps/remote-desktop.png" width="56" height="56" align="left" alt="Remote Desktop"></a>
+      <a href="https://apps.apple.com/app/id6825457720"><b>Remote Desktop</b></a><br>
+      <sub>iPhone, iPad, Mac · App Store</sub><br>
+      Control a computer from a distance, by VNC or through a KVM box.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6807318805"><img src="docs/images/apps/nabukey.png" width="56" height="56" align="left" alt="NabuKey"></a>
+      <a href="https://apps.apple.com/app/id6807318805"><b>NabuKey</b></a><br>
+      <sub>iPhone, iPad · App Store</sub><br>
+      A keyboard with dictation, correction and translation, and themes you compose yourself.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6804481963"><img src="docs/images/apps/silim.png" width="56" height="56" align="left" alt="Silim"></a>
+      <a href="https://apps.apple.com/app/id6804481963"><b>Silim</b></a><br>
+      <sub>iPhone, iPad · App Store</sub><br>
+      An RSS reader and a browser that blocks ads and trackers.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6807157622"><img src="docs/images/apps/plasma-ball.png" width="56" height="56" align="left" alt="Plasma Ball"></a>
+      <a href="https://apps.apple.com/app/id6807157622"><b>Plasma Ball</b></a><br>
+      <sub>Mac · App Store</sub><br>
+      An animated 3D plasma ball as your wallpaper.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://apps.apple.com/app/id6832501235"><img src="docs/images/apps/calib.png" width="56" height="56" align="left" alt="Calib"></a>
+      <a href="https://apps.apple.com/app/id6832501235"><b>Calib</b></a><br>
+      <sub>Mac · App Store</sub><br>
+      Full screen test patterns to set up a projector, a TV or a monitor.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://chromewebstore.google.com/detail/synapsdex/dlbcdaecibhalkjebnjoaklfmakjfoml"><img src="docs/images/apps/synapsdex.png" width="56" height="56" align="left" alt="Synapsdex"></a>
+      <a href="https://chromewebstore.google.com/detail/synapsdex/dlbcdaecibhalkjebnjoaklfmakjfoml"><b>Synapsdex</b></a><br>
+      <sub>Chrome · Chrome Web Store</sub><br>
+      A panel inside X to prepare your replies and posts.
+    </td>
+  </tr>
+</table>
+
+All of them on [emmgr.dev](https://emmgr.dev/apps).
 
 ## License
 

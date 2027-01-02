@@ -7,6 +7,9 @@
 //  journal. Lancé au démarrage en débogage, et depuis le panneau.
 //
 
+#if DEBUG
+// Debug seulement : il se sert du plugin VST3 d'essai, absent en Release, et
+// personne ne le lance dans une version publiée.
 import Foundation
 import CryptoKit
 import AppKit
@@ -664,6 +667,89 @@ enum Banc {
             j.log("BANC info mise à jour : signature d'Eko \(eko), de Calculator \(autre) (0 = acceptée)")
             verifier("Mise à jour : archive .zip trouvée, Eko signé accepté, une autre app refusée (3 cas)",
                      Double([trouvee, eko == errSecSuccess, autre != errSecSuccess].filter { $0 }.count), 3, tolerance: 0)
+        }
+        // Mise à jour comme dans Vigyl (29/12), sans réseau : la version
+        // lue sur GitHub, l'empreinte d'un fichier, l'échange de deux apps,
+        // la cadence et la couleur de l'icône qui clignote, le menu du clic droit.
+        do {
+            // 1. La version : « v1.2 », l'archive Eko-1.2.zip de github.com,
+            // sa taille et son empreinte. Refusées : une archive servie par un
+            // autre site, une version sans taille.
+            let bonne: [String: Any] = ["tag_name": "v1.2", "html_url": "https://github.com/emmgr23/Eko/releases/tag/v1.2", "body": "  Notes  ",
+                                        "assets": [["name": "Eko-1.2.zip", "browser_download_url": "https://github.com/emmgr23/Eko/releases/download/v1.2/Eko-1.2.zip",
+                                                    "size": 31_457_280, "digest": "sha256:ABCDEF"]]]
+            var autreSite = bonne; autreSite["assets"] = [["name": "Eko-1.2.zip", "browser_download_url": "https://exemple.com/Eko-1.2.zip", "size": 10]]
+            var sansTaille = bonne; sansTaille["assets"] = [["name": "Eko-1.2.zip", "browser_download_url": "https://github.com/a/Eko-1.2.zip"]]
+            let p = InstallationMiseAJour.lire(bonne)
+            let lue = p?.numero == "1.2" && p?.octets == 31_457_280 && p?.empreinte == "ABCDEF" && p?.notes == "Notes"
+            verifier("Mise à jour : version GitHub lue (numéro, taille, empreinte, notes), autre site et taille absente refusés (3 cas)",
+                     Double([lue, InstallationMiseAJour.lire(autreSite) == nil, InstallationMiseAJour.lire(sansTaille) == nil].filter { $0 }.count), 3, tolerance: 0)
+            // 2. L'empreinte SHA-256 de « abc » (exemple officiel de la norme FIPS 180-2).
+            let dossier = FileManager.default.temporaryDirectory.appending(path: "banc-maj-\(UUID().uuidString)", directoryHint: .isDirectory)
+            try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: dossier) }
+            let f = dossier.appending(path: "abc.txt")
+            try? Data("abc".utf8).write(to: f)
+            let e = (try? InstallationMiseAJour.sha256(f)) ?? ""
+            verifier("Mise à jour : empreinte SHA-256 de « abc » juste", e == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ? 1 : 0, 1, tolerance: 0)
+            // 3. L'échange d'un seul geste : deux dossiers « .app » avec chacun
+            // sa marque ; après l'échange, chacun a celle de l'autre.
+            let ancienne = dossier.appending(path: "Eko.app", directoryHint: .isDirectory), neuve = dossier.appending(path: "neuve/Eko.app", directoryHint: .isDirectory)
+            try? FileManager.default.createDirectory(at: ancienne, withIntermediateDirectories: true)
+            try? FileManager.default.createDirectory(at: neuve, withIntermediateDirectories: true)
+            try? Data("1.0".utf8).write(to: ancienne.appending(path: "v")); try? Data("1.2".utf8).write(to: neuve.appending(path: "v"))
+            let echange = (try? InstallationMiseAJour.echanger(neuve, avec: ancienne)) != nil
+            let lu = { (u: URL) in (try? String(contentsOf: u.appending(path: "v"), encoding: .utf8)) ?? "" }
+            verifier("Mise à jour : échange d'un seul geste, la neuve à la place, l'ancienne à côté", echange && lu(ancienne) == "1.2" && lu(neuve) == "1.0" ? 1 : 0, 1, tolerance: 0)
+            // 4. Remplacer seulement dans un dossier Applications.
+            let places = [InstallationMiseAJour.remplacable(URL(fileURLWithPath: "/Applications/Eko.app")),
+                          InstallationMiseAJour.remplacable(URL(fileURLWithPath: "/Users/x/Applications/Eko.app")),
+                          !InstallationMiseAJour.remplacable(URL(fileURLWithPath: "/Users/x/Library/Developer/Xcode/DerivedData/E/Build/Products/Debug/Eko.app"))]
+            verifier("Mise à jour : remplacement permis dans Applications, refusé depuis Xcode (3 cas)", Double(places.filter { $0 }.count), 3, tolerance: 0)
+            // 5. La cadence : 10 teintes par cycle de 3,92 s (2 × (1,4 + 4 × 0,14)),
+            // rose tenu 1,4 s au départ, et le cycle revient sur lui-même.
+            let t0 = Date(timeIntervalSinceReferenceDate: 3.92 * 1_000)
+            var rangs = Set<Int>(), d = t0, pas = 0
+            while d < t0.addingTimeInterval(3.92) - 0.0005 { rangs.insert(LueurMiseAJour.rang(d, calme: false).rang); d = LueurMiseAJour.rang(d, calme: false).suivant; pas += 1 }
+            let premier = LueurMiseAJour.rang(t0, calme: false), retour = LueurMiseAJour.rang(t0.addingTimeInterval(3.92 + 0.7), calme: false).rang
+            let tenue = premier.suivant.timeIntervalSince(t0)
+            j.log("BANC info icône de mise à jour : \(rangs.count) teintes, \(pas) changements par cycle, rose tenu \(String(format: "%.3f", tenue)) s")
+            verifier("Icône de mise à jour : 10 teintes par cycle de 3,92 s, rose tenu 1,4 s, cycle qui revient", rangs.count == 10 && premier.rang == 0 && abs(tenue - 1.401) < 0.002 && retour == 0 ? 1 : 0, 1, tolerance: 0)
+            // 6. La couleur : une image modèle noire repeinte en rose, et plus
+            // un modèle. Comparée à un carré de la même couleur dessiné par le
+            // même chemin : la lecture en pixels passe par une conversion
+            // d'espace de couleur (29/12 : FF5FA8 relu 0,95 0,51 0,71), la même
+            // pour les deux.
+            let modele = IconeNiveaux.enki(enMarche: true)
+            let rose = LueurMiseAJour.teinte(0, sombre: true)
+            let peinte = LueurMiseAJour.teinter(IconeNiveaux.egaliseur(niveau: 1, temps: 0), rose)
+            let carre = NSImage(size: IconeNiveaux.taille, flipped: false) { r in rose.set(); r.fill(); return true }
+            func plusOpaque(_ i: NSImage) -> NSColor? {
+                guard let cg = i.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+                let rep = NSBitmapImageRep(cgImage: cg)
+                var meilleur: NSColor?, a: CGFloat = 0
+                for x in 0..<rep.pixelsWide { for y in 0..<rep.pixelsHigh { if let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), c.alphaComponent > a { a = c.alphaComponent; meilleur = c } } }
+                return meilleur
+            }
+            var ecart = 1.0
+            if let m = plusOpaque(peinte), let r = plusOpaque(carre) {
+                ecart = Double(max(abs(m.redComponent - r.redComponent), abs(m.greenComponent - r.greenComponent), abs(m.blueComponent - r.blueComponent), 1 - m.alphaComponent))
+                j.log(String(format: "BANC info icône de mise à jour : pixel %.3f %.3f %.3f, référence %.3f %.3f %.3f", m.redComponent, m.greenComponent, m.blueComponent, r.redComponent, r.greenComponent, r.blueComponent))
+            }
+            // 0,01 : moins d'un niveau sur 100, invisible.
+            verifier("Icône de mise à jour : égaliseur peint exactement en rose, plus en image modèle", ecart < 0.01 && !peinte.isTemplate && modele.isTemplate ? 1 : 0, 1, tolerance: 0)
+            // 7. Le menu du clic droit : avec une version prête, la ligne
+            // « Mettre à jour vers Eko 1.2… » ; sans, « Chercher une mise à jour… ».
+            let maj = MisesAJour.shared
+            let avant = (maj.etat, maj.publiee)
+            maj.montrerExemple(.disponible(version: "v1.2", page: URL(string: "https://github.com")!), publiee: p)
+            let titresPrete = MenuBarre.shared.menu().items.map(\.title)
+            maj.montrerExemple(.aJour, publiee: nil)
+            let titresAJour = MenuBarre.shared.menu().items.map(\.title)
+            maj.montrerExemple(avant.0, publiee: avant.1)
+            j.log("BANC info clic droit : \(titresPrete.filter { !$0.isEmpty }.joined(separator: " | "))")
+            verifier("Clic droit sur l'icône : Mettre à jour quand une version est prête, Chercher sinon (2 cas)",
+                     Double([titresPrete.contains { $0.contains("1.2") }, titresAJour.contains { $0 == L("Check for Updates…", "Chercher une mise à jour…") }].filter { $0 }.count), 2, tolerance: 0)
         }
         // Modèles de session : chaque câble posé (relier refuse un câble
         // impossible) et le graphe se relit à l'identique.
@@ -1704,4 +1790,4 @@ enum Banc {
 
     private static func db(_ v: Double) -> Double { v > 0 ? 20 * log10(v) : -120 }
 }
-
+#endif

@@ -182,7 +182,14 @@ nonisolated final class AntiLarsen: @unchecked Sendable {
         // remplissait l'octave du larsen naissant, et le filtre attendait
         // que le sifflement monte à -24 dBFS pour la dépasser de 25 dB.
         func harmonique(_ centre: Int) -> Bool {
-            guard centre - 16 >= 1, centre + 16 < Self.taille / 2 else { return false }
+            // Près du bas du spectre, le voisinage s'arrête à la case 1 au
+            // lieu de faire renoncer : le 29/12, une voix grave à 172 Hz (case
+            // 8) avait son harmonique 2 à la case 16, 4,7 dB sous le pic, et
+            // le contrôle rendait « pas d'harmonique » faute de 16 cases à
+            // gauche ; un filtre se posait sur la voix (1 voix sur 400 hors
+            // app, 0 sur 500 avec ce voisinage raccourci).
+            guard centre - 3 >= 1, centre + 3 < Self.taille / 2 else { return false }
+            let bas = max(1, centre - 16), haut = min(Self.taille / 2 - 1, centre + 16)
             var m: Float = 0
             for j in (centre - 1)...(centre + 1) { m = max(m, p[j]) }
             // Fond du voisinage : la moyenne des cases sous la moyenne (les
@@ -190,14 +197,14 @@ nonisolated final class AntiLarsen: @unchecked Sendable {
             // principal lui-même, 9 cases plus bas pour une voix à 200 Hz,
             // et l'octave de la fondamentale passait inaperçue (14/11 :
             // filtres posés à tort à 192, 194 et 210 Hz).
-            var somme: Float = 0
-            for j in (centre - 16)...(centre - 3) { somme += p[j] }
-            for j in (centre + 3)...(centre + 16) { somme += p[j] }
-            let moyenne = somme / 28
-            var bas: Float = 0, nb: Float = 0
-            for j in (centre - 16)...(centre - 3) where p[j] <= moyenne { bas += p[j]; nb += 1 }
-            for j in (centre + 3)...(centre + 16) where p[j] <= moyenne { bas += p[j]; nb += 1 }
-            let fond = nb > 0 ? bas / nb : moyenne
+            var somme: Float = 0, compte: Float = 0
+            for j in bas...(centre - 3) { somme += p[j]; compte += 1 }
+            for j in (centre + 3)...haut { somme += p[j]; compte += 1 }
+            let moyenne = somme / max(1, compte)
+            var creux: Float = 0, nb: Float = 0
+            for j in bas...(centre - 3) where p[j] <= moyenne { creux += p[j]; nb += 1 }
+            for j in (centre + 3)...haut where p[j] <= moyenne { creux += p[j]; nb += 1 }
+            let fond = nb > 0 ? creux / nb : moyenne
             return m >= pic / Self.ecartHarmoniques && m >= 10 * fond
         }
         // L'octave en dessous ne compte que si elle pèse au moins autant que

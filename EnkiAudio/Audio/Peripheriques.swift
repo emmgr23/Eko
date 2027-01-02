@@ -70,8 +70,17 @@ nonisolated enum Peripheriques {
         return d
     }
 
+    #if DEBUG
+    /// Cartes de démonstration du tournage : identifiant vers nom affiché.
+    nonisolated(unsafe) static var nomsDemo: [String: String] = [:]
+    #endif
+
     /// Nom à afficher pour un réglage de carte.
     static func nomReglage(_ uid: String, sortie: Bool) -> String? {
+        #if DEBUG
+        // Tournage de la vidéo (01/01) : des cartes de démonstration nommées.
+        if let n = nomsDemo[uid] { return n }
+        #endif
         guard let id = resoudre(uid, sortie: sortie) else { return nil }
         let n = nom(id)
         if uid != uidSysteme { retenirNom(uid, n) }

@@ -126,16 +126,14 @@ struct General: View {
                     }
                 }
                 Toggle(L("Check for updates every day", "Vérifier les mises à jour chaque jour"), isOn: $p.verifierMisesAJour)
-                Toggle(L("Install updates automatically", "Installer les mises à jour automatiquement"), isOn: $p.installerMisesAJour)
-                    .disabled(!p.verifierMisesAJour)
                 Picker(L("Check for", "Chercher"), selection: $p.canal) {
                     ForEach(CanalMiseAJour.allCases, id: \.self) { Text($0.nom).tag($0) }
                 }
             } header: {
                 Text(L("Updates", "Mises à jour"))
             } footer: {
-                Note(L("Reads the versions published on GitHub (\(MisesAJour.depot)). Nothing is sent. A new version is installed only if it is signed by its developer, and starts the next time Eko opens. Test releases come earlier but are less tried.",
-                       "Lit les versions publiées sur GitHub (\(MisesAJour.depot)). Rien n'est envoyé. Une nouvelle version n'est installée que si elle est signée par son développeur, et démarre à la prochaine ouverture d'Eko. Les versions de test arrivent plus tôt mais sont moins éprouvées."))
+                Note(L("Reads the versions published on GitHub (\(MisesAJour.depot)), every 6 hours. Nothing is sent. When a newer version is out, the menu bar icon blinks pink and violet: right-click it, or use the card in its panel, to update. Nothing installs without your click, and only a version signed by its developer replaces Eko. Eko then closes and reopens. Test releases come earlier but are less tried.",
+                       "Lit les versions publiées sur GitHub (\(MisesAJour.depot)), toutes les 6 heures. Rien n'est envoyé. Quand une version plus récente sort, l'icône de la barre des menus clignote en rose et violet : clic droit dessus, ou la carte de son panneau, pour mettre à jour. Rien ne s'installe sans ton clic, et seule une version signée par son développeur remplace Eko. Eko se ferme alors et se rouvre. Les versions de test arrivent plus tôt mais sont moins éprouvées."))
             }
         }
         .formStyle(.grouped)
@@ -181,14 +179,15 @@ struct EtatMiseAJour: View {
     private let maj = MisesAJour.shared
     var body: some View {
         switch maj.installation {
-        case .telechargement(let v):
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text(L("Installing \(v)…", "Installation de \(v)…")).font(.caption) }
-        case .prete(let v):
-            Button(L("Relaunch to use \(v)", "Relancer pour passer à \(v)")) { InstallationMiseAJour.relancer() }.buttonStyle(.borderedProminent)
-        case .erreur(let e):
+        case .enCours(let e):
+            Button { FenetreMiseAJour.shared.ouvrir() } label: {
+                HStack(spacing: 6) { ProgressView().controlSize(.small); Text("\(FenetreMiseAJour.titre(e)), \(Int(maj.avancement * 100)) %").font(.caption) }
+            }
+            .buttonStyle(.plain)
+        case .echec(let e):
             HStack(spacing: 6) {
                 Text(e).font(.caption).foregroundStyle(.orange).lineLimit(1).help(e)
-                if case .disponible(_, let page) = maj.etat { Button(L("Download", "Télécharger")) { NSWorkspace.shared.open(page) } }
+                Button(L("Retry", "Réessayer")) { FenetreMiseAJour.shared.ouvrir(); maj.installer() }
             }
         case .aucune:
             etat
@@ -202,9 +201,10 @@ struct EtatMiseAJour: View {
         case .aJour: Label(L("Up to date", "À jour"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).labelStyle(.titleAndIcon).font(.caption)
         case .aucunePublication: Text(L("No release published", "Aucune version publiée")).font(.caption).foregroundStyle(.secondary)
         case .disponible(let v, let page):
-            if maj.archive != nil {
-                Button(L("Install \(v)", "Installer \(v)")) { Task { await maj.installer(v) } }.buttonStyle(.borderedProminent)
+            if maj.prete {
+                Button(L("Update to \(v)", "Mettre à jour vers \(v)")) { FenetreMiseAJour.shared.ouvrir() }.buttonStyle(.borderedProminent)
             } else {
+                // Une version sans archive Eko-x.y.zip : sa page GitHub.
                 Button(L("Get \(v)", "Obtenir \(v)")) { NSWorkspace.shared.open(page) }.buttonStyle(.borderedProminent)
             }
         case .erreur(let e): Text(e).font(.caption).foregroundStyle(.orange).lineLimit(1).help(e)
