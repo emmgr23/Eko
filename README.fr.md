@@ -16,7 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="#installer"><b>Installer</b></a> ·
+  <a href="https://github.com/emmgr23/Eko/releases/latest/download/Eko-1.0.dmg"><b>Télécharger</b></a> ·
+  <a href="#installer">Installer</a> ·
   <a href="#vie-privée">Vie privée</a> ·
   <a href="#le-construire-soi-même">Le construire</a> ·
   <a href="README.md">English</a>
@@ -294,7 +295,9 @@ Anglais ou français, ouverture à la connexion, profil qui suit la carte branch
 
 **Il faut** macOS 27 ou plus récent, sur un Mac avec puce Apple.
 
-Il n'y a pas encore de version à télécharger : la première version signée et notarisée est en préparation. En attendant, [construis-le toi-même](#le-construire-soi-même). Une fois les versions publiées, Eko installe tout seul les nouvelles, seulement si elles sont signées par son développeur.
+**[Télécharger Eko 1.0](https://github.com/emmgr23/Eko/releases/latest/download/Eko-1.0.dmg)** (DMG, 5 Mo), ouvre-le et glisse Eko dans Applications. Il est signé avec un Developer ID et validé par Apple. Toutes les versions sont sur la page [Releases](../../releases).
+
+Quand une nouvelle version est publiée, l'icône de la barre des menus clignote en rose et violet : clic droit dessus, puis Mettre à jour. Eko n'installe qu'une version signée par son développeur, et jamais sans ton clic.
 
 Eko est en anglais et en français. **C'est une première version.** Si quelque chose ne va pas, ouvre une [Demande](#demandes) depuis l'app, ou [une issue](../../issues).
 

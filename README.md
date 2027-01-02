@@ -16,7 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="#install"><b>Install</b></a> ·
+  <a href="https://github.com/emmgr23/Eko/releases/latest/download/Eko-1.0.dmg"><b>Download</b></a> ·
+  <a href="#install">Install</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#build-it-yourself">Build it</a> ·
   <a href="README.fr.md">Français</a>
@@ -294,7 +295,9 @@ English or French, open at login, follow the device you plug in, recording folde
 
 **You need** macOS 27 or later, on a Mac with Apple silicon.
 
-There is no downloadable version yet: the first signed and notarized release is being prepared. Until then, [build it yourself](#build-it-yourself). When releases are out, Eko installs new versions by itself, only if they are signed by its developer.
+**[Download Eko 1.0](https://github.com/emmgr23/Eko/releases/latest/download/Eko-1.0.dmg)** (DMG, 5 MB), open it and drag Eko to Applications. It is signed with a Developer ID and notarized by Apple. All versions are on the [Releases](../../releases) page.
+
+When a new version is published, the menu bar icon blinks pink and violet: right-click it and choose Update. Eko only installs a version signed by its developer, and never without your click.
 
 Eko is in English and French. **This is an early version.** If something looks wrong, open a [Feature request](#feature-requests) from the app, or [an issue](../../issues).
 
